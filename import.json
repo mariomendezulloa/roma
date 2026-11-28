@@ -1,0 +1,66 @@
+[
+ {
+  "id": "3nim5cld1olwa5ridduz",
+  "data": {
+   "cat": "compras",
+   "ciudad": "Kanazawa",
+   "creado": 1795832990458,
+   "desc": "Souvenirs",
+   "fecha": "2026-11-26",
+   "moneda": "JPY",
+   "monto": 2600,
+   "pagador": "mario",
+   "pctMario": 50,
+   "reparto": "mitad",
+   "tipo": "gasto"
+  }
+ },
+ {
+  "id": "j4x9f1xhcvdxyycu9ve1",
+  "data": {
+   "cat": "comida",
+   "ciudad": "Kioto",
+   "creado": 1795833012384,
+   "desc": "Ramen",
+   "fecha": "2026-11-28",
+   "moneda": "JPY",
+   "monto": 2500,
+   "pagador": "mario",
+   "pctMario": 50,
+   "reparto": "mitad",
+   "tipo": "gasto"
+  }
+ },
+ {
+  "id": "p1028wshkz270fq073yf",
+  "data": {
+   "cat": "transporte",
+   "ciudad": "Kioto",
+   "creado": 1795831437625,
+   "desc": "Comida",
+   "fecha": "2026-11-27",
+   "moneda": "JPY",
+   "monto": 5000,
+   "pagador": "mario",
+   "pctMario": 50,
+   "reparto": "mitad",
+   "tipo": "gasto"
+  }
+ },
+ {
+  "id": "vbka3oxq0dg2enekzv1p",
+  "data": {
+   "cat": "transporte",
+   "ciudad": "Tokio",
+   "creado": 1795867973391,
+   "desc": "Comida",
+   "fecha": "2026-11-28",
+   "moneda": "JPY",
+   "monto": 1300,
+   "pagador": "mario",
+   "pctMario": 50,
+   "reparto": "mitad",
+   "tipo": "gasto"
+  }
+ }
+]

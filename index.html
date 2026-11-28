@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RoMa</title>
+<meta name="theme-color" content="#1c2a57">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RoMa">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, practical travel tool; money made friendly, never fussy.
+   IDEA: a Japanese rail ticket (kippu) — the balance is printed on it, the stub converts money.
+   PICTURE: the indigo ticket at the top: big balance, red seisan (精算) stamp, and a tear-off stub that converts yen to pesos.
+   COLOUR and TYPE: ai-indigo dominant, white ground, vermilion shu accent; Zen Kaku Gothic New + Inter.
+   LAYOUT: one column for the phone: ticket, tabs, receipt-style list, floating add button, bottom sheet form. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1120);--ink:light-dark(#141a2e,#eef1f8);--mute:light-dark(#5d6680,#9aa3bd);
+--line:light-dark(#e4e7ef,#232a40);--soft:light-dark(#eef1f8,#171d31);--card:light-dark(#ffffff,#131829);
+--sel:light-dark(#1c2a57,#4f6fe0);--ai:#1c2a57;--ai2:#2b3d78;--shu:#e2412b;--paper:#f6f3ea}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.jp{font-family:"Zen Kaku Gothic New",Inter,sans-serif}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--shu);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+header{background:var(--ai);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 0 26px}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--ai);z-index:15}
+html{overscroll-behavior-y:none}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+header h1{font-size:28px;line-height:1.05;margin:0;font-weight:900;letter-spacing:.01em}
+header .sub{color:#b9c3e6;font-size:14px}
+.ticket{margin-top:18px;background:var(--paper);color:#1a1f33;border-radius:14px;position:relative;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.tk-main::before,.tk-main::after{content:"";position:absolute;bottom:-12px;width:22px;height:22px;border-radius:50%;background:var(--ai)}
+.tk-main::before{left:-11px}.tk-main::after{right:-11px}
+.tk-main{padding:18px 20px 16px;border-bottom:2px dashed #cfc8b6;position:relative}
+.tk-label{font-size:14px;color:#5a5747}
+.tk-amt{font-family:"Zen Kaku Gothic New";font-weight:900;font-size:clamp(40px,11vw,56px);line-height:1;margin:6px 0 4px;color:var(--ai)}
+.tk-clp{font-size:15px;color:#5a5747}
+.stamp{position:absolute;right:16px;top:16px;width:64px;height:64px;border:3px solid var(--shu);color:var(--shu);border-radius:50%;display:grid;place-items:center;font:900 18px "Zen Kaku Gothic New";transform:rotate(-12deg);opacity:.85}
+.tk-actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:0;font-weight:600}
+.btn.shu{background:var(--shu);color:#fff}
+.btn.ghost{background:transparent;border:1.5px solid currentColor}
+.btn.ai{background:var(--ai);color:#fff}
+.confirm{display:none;margin-top:12px;font-size:14px;background:#fff;border-radius:10px;padding:12px;color:#1a1f33}
+.confirm.on{display:block}
+.stub{padding:14px 20px 18px}
+.stub-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px;color:#5a5747}
+.stub-top b{color:#1a1f33;font-family:"Zen Kaku Gothic New";font-size:16px}
+.stub-top a{color:var(--ai);font-weight:600;text-decoration:none;white-space:nowrap}
+.cv{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;margin-top:10px}
+.cv-in{display:flex;align-items:center;background:#fff;border:1.5px solid #d9d2bf;border-radius:10px;padding:0 10px;min-height:52px}
+.cv-in span{font-weight:700;color:#5a5747;font-size:18px}
+.cv-in input{border:0;background:none;width:100%;font:700 22px Inter;color:#1a1f33;padding:0 6px;outline:none;min-height:48px}
+.cv-in:focus-within{border-color:var(--shu)}
+.swap{min-width:44px;min-height:44px;border-radius:50%;border:0;background:var(--ai);color:#fff;font-size:18px}
+.cv-out{font:900 24px "Zen Kaku Gothic New";color:var(--ai);text-align:right;overflow:hidden;text-overflow:ellipsis}
+.ref{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:12px -20px 0;padding:0 20px}
+.ref::-webkit-scrollbar{display:none}
+.ref button{flex:none;border:1px solid #d9d2bf;background:#fff;border-radius:10px;padding:6px 10px;min-height:44px;text-align:left;color:#1a1f33;line-height:1.2}
+.ref b{display:block;font-size:14px}.ref small{font-size:13px;color:#5a5747}
+.tip{font-size:13px;color:#5a5747;margin-top:10px}
+nav.tabs{position:sticky;top:env(safe-area-inset-top);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.tabs .wrap{display:flex;gap:4px}
+nav.tabs a{flex:1;text-align:center;padding:13px 0;text-decoration:none;color:var(--mute);font-weight:600;border-bottom:3px solid transparent}
+nav.tabs a[aria-current=page]{color:var(--ink);border-color:var(--shu)}
+main{padding:16px 0 120px}
+.view{display:none}.view.on{display:block}
+.note{font-size:14px;color:var(--mute);background:var(--soft);border-radius:10px;padding:10px 12px;margin:0 0 12px}
+.note:empty{display:none}
+.search{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 12px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
+.chip{flex:none;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed=true]{background:var(--sel);color:#fff;border-color:var(--sel);font-weight:700;box-shadow:0 2px 8px rgba(28,42,87,.3)}
+.chip[aria-pressed=true] .dot{box-shadow:0 0 0 2px #fff}
+.chip[aria-pressed=true]::before{content:"✓";font-weight:700}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.sortbar{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--mute);margin-top:6px}
+.sortbar button{min-height:40px;border:0;background:none;color:var(--sel);font-weight:700;padding:0 2px}
+.day{margin-top:14px}
+.day h3{font-size:14px;color:var(--mute);margin:0 0 4px;display:flex;justify-content:space-between;font-weight:700}
+.row{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 2px;min-height:60px}
+.row .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .m{font-size:13px;color:var(--mute)}
+.row .r{text-align:right}
+.row .r b{display:block;font-weight:700}
+.row.pago .t{color:var(--shu)}
+.empty{text-align:center;color:var(--mute);padding:48px 12px}
+.empty b{display:block;font:900 22px "Zen Kaku Gothic New";color:var(--ink);margin-bottom:6px}
+.fab{position:fixed;right:max(16px,calc(50vw - 304px));bottom:calc(18px + env(safe-area-inset-bottom));z-index:8;min-height:56px;padding:0 22px;border-radius:28px;border:0;background:var(--shu);color:#fff;font-weight:700;font-size:17px;box-shadow:0 8px 24px rgba(226,65,43,.4)}
+.fab:disabled{opacity:.4}
+h2{font-size:22px;margin:22px 0 10px;line-height:1.1}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kpi{background:var(--soft);border-radius:12px;padding:12px}
+.kpi small{display:block;color:var(--mute);font-size:13px}
+.kpi b{font-size:18px}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;font-size:15px}
+.bar .tr{height:12px;background:var(--soft);border-radius:6px;overflow:hidden}
+.bar .tr span{display:block;height:100%;border-radius:6px}
+.field{margin:14px 0}
+.field>label,.lbl{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+.inp{width:100%;min-height:48px;font-size:16px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 12px}
+.seg{display:flex;background:var(--soft);border-radius:10px;padding:3px;gap:3px;flex-wrap:wrap}
+.seg button{flex:1;line-height:1.15;min-height:42px;border:0;background:transparent;border-radius:8px;font-weight:600;font-size:15px;padding:0 8px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--sel);color:#fff;font-weight:700;box-shadow:0 2px 8px rgba(28,42,87,.3)}
+.amtrow{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px}
+.big{font:700 28px Inter;min-height:60px}
+.sheet{position:fixed;inset:0;z-index:20;display:none}
+.sheet.on{display:block}
+.sheet .bg{position:absolute;inset:0;background:rgba(8,12,26,.5)}
+.sheet .pn{position:absolute;left:0;right:0;bottom:0;max-height:calc(100vh - env(safe-area-inset-top) - 12px);overflow-y:auto;background:var(--bg);border-radius:18px 18px 0 0;padding:8px 16px 0;max-width:640px;margin:0 auto;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.sheet .pn{animation:none}}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px}
+.sh-top{display:flex;justify-content:space-between;align-items:center}
+.sh-top h2{margin:0}
+.x{min-width:44px;min-height:44px;border:0;background:none;font-size:26px;color:var(--mute)}
+.actions{display:flex;gap:8px;margin-top:14px;position:sticky;bottom:0;background:var(--bg);padding:10px 0 calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);z-index:2}
+.quick{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:10px -16px 0;padding:0 16px 2px}
+.quick::-webkit-scrollbar{display:none}
+.quick .chip{min-height:40px}
+.when{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;background:var(--soft);border-radius:10px;padding:0 6px 0 12px;font-weight:600}
+.when button{min-height:40px;border:0;background:none;color:var(--sel);font-weight:700;padding:0 10px}
+.movtxt{font-size:15px;background:var(--soft);border-radius:10px;padding:10px 12px;margin:0}
+.movtxt b{color:var(--ink)}
+.actions .btn{flex:1;min-height:52px;font-size:17px}
+.del{background:var(--soft);color:var(--shu)}
+.login{position:fixed;inset:0;z-index:40;background:var(--ai);display:flex;align-items:center;justify-content:center;padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))}
+.login form{display:block;background:var(--paper);color:#1a1f33;border-radius:16px;padding:26px 22px;width:100%;max-width:380px;position:relative}
+.login h2{margin:0 0 4px;font-size:28px;color:var(--ai)}
+.login p{margin:0 0 16px;padding-right:64px;color:#5a5747;font-size:15px}
+.login .inp{background:#fff;color:#1a1f33;border-color:#d9d2bf;margin-bottom:10px}
+.login .btn{width:100%;min-height:52px;font-size:17px;margin-top:6px}
+.login .err{padding-right:0;color:#b3261e;font-size:14px;min-height:20px;margin:6px 0 0}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#141a2e;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;display:none;align-items:center;gap:12px;z-index:30;font-size:15px;width:max-content;max-width:calc(100vw - 32px)}
+.toast.on{display:flex}
+.toast button{background:none;border:0;color:#ffb3a6;font-weight:700;min-height:40px;padding:0 8px}
+.hint{font-size:13px;color:var(--mute);margin-top:6px}
+.prose p{margin:0 0 10px;color:var(--mute);font-size:15px}
+@media(max-width:420px){.kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.kpi:first-child{grid-column:1/-1}.stamp{width:54px;height:54px;font-size:15px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top"><h1>RoMa · Japón</h1><span class="sub">Diciembre 2026</span></div>
+    <div class="ticket">
+      <div class="tk-main">
+        <div class="stamp jp" aria-hidden="true">精算</div>
+        <div class="tk-label" id="tkLabel">Cargando cuentas…</div>
+        <div class="tk-amt num" id="tkAmt">¥0</div>
+        <div class="tk-clp num" id="tkClp">&nbsp;</div>
+        <div class="tk-actions">
+          <button class="btn ai" id="settleBtn" type="button" hidden>Saldar cuentas</button>
+        </div>
+        <div class="confirm" id="confirm">
+          <div id="confirmTxt"></div>
+          <div class="tk-actions"><button class="btn shu" id="confirmYes" type="button">Registrar pago</button><button class="btn ghost" id="confirmNo" type="button">Cancelar</button></div>
+        </div>
+      </div>
+      <div class="stub">
+        <div class="stub-top"><b id="tripDay">&nbsp;</b><a href="#ajustes" id="rateLbl">1 ¥ ≈ $6,2</a></div>
+        <div class="cv">
+          <label class="cv-in"><span id="cvFrom">¥</span><input id="cvIn" type="number" inputmode="decimal" step="any" min="0" placeholder="1000" aria-label="Monto a convertir"></label>
+          <button class="swap" id="cvSwap" type="button" aria-label="Invertir conversión">⇄</button>
+          <div class="cv-out num" id="cvOut" aria-live="polite">$0</div>
+        </div>
+        <div class="ref" id="ref"></div>
+        <div class="tip" id="tip"></div>
+      </div>
+    </div>
+  </div>
+</header>
+<nav class="tabs" aria-label="Secciones"><div class="wrap">
+  <a href="#gastos" data-v="gastos">Gastos</a><a href="#resumen" data-v="resumen">Resumen</a><a href="#ajustes" data-v="ajustes">Ajustes</a>
+</div></nav>
+<main class="wrap">
+  <p class="note" id="status"></p>
+  <section class="view" id="v-gastos">
+    <input class="search" id="q" type="search" placeholder="Buscar gasto…" aria-label="Buscar gasto">
+    <div class="chips" id="filters"></div>
+    <div class="sortbar"><span id="cnt"></span><button type="button" id="sortBtn">Más recientes primero ⇅</button></div>
+    <div id="list"></div>
+  </section>
+  <section class="view" id="v-resumen"><div id="sum"></div></section>
+  <section class="view" id="v-ajustes">
+    <h2>Tipo de cambio</h2>
+    <div class="field"><label for="rate">Pesos chilenos por 1 yen</label>
+      <input class="inp num" id="rate" type="number" inputmode="decimal" step="0.01" min="0.1">
+      <p class="hint">Se usa para mostrar todo en pesos y para convertir los gastos que anoten en CLP. Lo comparten los dos.</p></div>
+    <h2>Fechas del viaje</h2>
+    <div class="amtrow" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+      <div class="field"><label for="dIni">Salida</label><input class="inp" id="dIni" type="date"></div>
+      <div class="field"><label for="dFin">Regreso</label><input class="inp" id="dFin" type="date"></div>
+    </div>
+    <h2>Cómo usarla en el iPhone</h2>
+    <div class="prose">
+      <p>En Safari: Compartir → Agregar a pantalla de inicio. Queda como una app más, a pantalla completa. Si no hay señal, lo que anoten se guarda en el teléfono y se sube solo al volver la conexión.</p>
+      <p>Cada uno anota lo que paga. El saldo se actualiza solo en ambos teléfonos. “Mitad” divide 50/50; “Para Mario” o “Para Romina” es cuando uno paga algo que es 100% del otro.</p>
+    </div>
+    <h2>Cuenta</h2>
+    <div class="prose"><p id="whoami"></p></div>
+    <button class="btn ghost" type="button" id="logout" style="color:var(--ink)">Cerrar sesión</button>
+    <div id="impBox" hidden>
+      <h2>Gastos de la versión anterior</h2>
+      <div class="prose"><p id="impTxt"></p></div>
+      <button class="btn ai" type="button" id="impBtn">Traer gastos</button>
+    </div>
+  </section>
+</main>
+<button class="fab" id="fab" type="button" disabled>+ Gasto</button>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle">
+  <div class="bg" id="shBg"></div>
+  <form class="pn" id="form" autocomplete="off">
+    <div class="grab"></div>
+    <div class="sh-top"><h2 id="shTitle">Nuevo gasto</h2><button class="x" type="button" id="shX" aria-label="Cerrar">×</button></div>
+    <div class="seg" id="fTipo" style="margin-top:6px"><button type="button" data-v="gasto">Gasto</button><button type="button" data-v="prestamo">Préstamo / devolución</button></div>
+    <div class="field"><label for="fMonto">Monto</label>
+      <div class="amtrow"><input class="inp big num" id="fMonto" type="text" inputmode="numeric" pattern="[0-9.]*" enterkeyhint="done" placeholder="0">
+      <div class="seg" id="fMoneda"><button type="button" data-v="JPY">¥</button><button type="button" data-v="CLP">$</button></div></div>
+      <p class="hint num" id="fConv">&nbsp;</p></div>
+    <div class="quick" id="fQuick"></div>
+    <div class="field"><label for="fDesc">Descripción <span style="font-weight:400;color:var(--mute)">(opcional)</span></label><input class="inp" id="fDesc" maxlength="80" placeholder="Ramen en Shibuya" enterkeyhint="done"></div>
+    <div class="field"><span class="lbl" id="fPagLbl">Pagó</span><div class="seg" id="fPag"><button type="button" data-v="mario">Mario</button><button type="button" data-v="romina">Romina</button></div></div>
+    <p class="movtxt" id="movTxt" hidden></p>
+    <div class="field" id="repField"><span class="lbl">¿Para quién?</span><div class="seg" id="fRep"><button type="button" data-v="mitad">Mitad</button><button type="button" data-v="mario">Para Mario</button><button type="button" data-v="romina">Para Romina</button><button type="button" data-v="custom">%</button></div>
+      <div id="pctBox" hidden style="margin-top:8px"><label class="lbl" for="fPct">Parte de Mario: <span id="pctOut">50</span>% · Romina <span id="pctOut2">50</span>%</label><input id="fPct" type="range" min="0" max="100" step="5" value="50" style="width:100%;min-height:44px"></div></div>
+    <div class="field" id="catField"><span class="lbl">Categoría</span><div class="chips" id="fCat" style="flex-wrap:wrap;overflow:visible"></div></div>
+    <div class="field" id="cityField"><span class="lbl">Ciudad</span><div class="chips" id="fCity" style="flex-wrap:wrap;overflow:visible"></div>
+      <input class="inp" id="fCityNew" maxlength="40" placeholder="Otra ciudad: Kioto, Osaka, Hakone…" aria-label="Otra ciudad" style="margin-top:6px"></div>
+    <div class="field"><span class="lbl">Fecha</span><div class="when" id="whenBox"><span id="whenTxt">Hoy</span><button type="button" id="whenBtn">Cambiar</button></div>
+      <input class="inp" id="fFecha" type="date" aria-label="Fecha" hidden></div>
+    <p class="note" id="fErr"></p>
+    <div class="actions"><button class="btn del" type="button" id="fDel" hidden>Eliminar</button><button class="btn shu" type="submit" id="fSave">Guardar</button></div>
+  </form>
+</div>
+<div class="login" id="login" hidden>
+  <form id="loginForm" autocomplete="on">
+    <div class="stamp jp" aria-hidden="true" style="top:20px;right:20px">精算</div>
+    <h2 class="jp">RoMa</h2>
+    <p>Gastos del viaje de Mario y Romina. Entra con tu correo y clave.</p>
+    <label class="lbl" for="lEmail">Correo</label>
+    <input class="inp" id="lEmail" type="email" autocomplete="username" inputmode="email" autocapitalize="off" required>
+    <label class="lbl" for="lPass">Clave</label>
+    <input class="inp" id="lPass" type="password" autocomplete="current-password" required>
+    <button class="btn shu" type="submit" id="lBtn">Entrar</button>
+    <p class="err" id="lErr" role="alert"></p>
+  </form>
+  <form id="whoForm" hidden>
+    <h2 class="jp">¿Quién eres?</h2>
+    <p>Solo se pregunta una vez en este teléfono. Sirve para marcar quién pagó por defecto.</p>
+    <button class="btn ai" type="button" data-yo="mario">Soy Mario</button>
+    <button class="btn shu" type="button" data-yo="romina">Soy Romina</button>
+  </form>
+</div>
+<div class="toast" id="toast" role="status"><span id="toastTxt"></span><button type="button" id="undo">Deshacer</button></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CATS=[['comida','Comida','#e2412b'],['transporte','Transporte','#2f5bd3'],['alojamiento','Alojamiento','#7a4bc2'],['entradas','Entradas y tours','#1f9d8a'],['compras','Compras','#d48a00'],['otros','Otros','#6b7280']];
+const CAT=Object.fromEntries(CATS.map(c=>[c[0],c]));
+const PLAN=['Tokio','Kanazawa','Fukuoka','Nagasaki'];
+const normCity=s=>{s=String(s||'').trim().replace(/\s+/g,' ');if(!s)return '';const hit=allCities().find(c=>c.toLowerCase()===s.toLowerCase());return hit||s.charAt(0).toUpperCase()+s.slice(1)};
+function cityRoute(){const first={};for(const g of gastos){if(isPago(g)||!g.ciudad)continue;const k=g.ciudad;if(!first[k]||String(g.fecha)<first[k])first[k]=String(g.fecha)}
+  const used=Object.keys(first).sort((a,b)=>first[a].localeCompare(first[b])||PLAN.indexOf(a)-PLAN.indexOf(b));
+  return [...used,...PLAN.filter(c=>!first[c])]}
+function allCities(){const s=new Set(PLAN);for(const g of gastos)if(g.ciudad)s.add(g.ciudad);return [...s]}
+const P={mario:'Mario',romina:'Romina'};
+let gastos=[],rate=6.2,db=null,me='mario',canWrite=true,filt='todas',q='',editId=null,undoData=null,toastT=0;
+const f={tipo:'gasto',catManual:false,moneda:'JPY',pagador:'mario',reparto:'mitad',cat:'comida'};
+
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const toJPY=g=>{const n=+g.monto||0;return g.moneda==='CLP'?n/rate:n};
+const share=g=>g.reparto==='mario'?1:g.reparto==='romina'?0:g.reparto==='custom'?Math.min(1,Math.max(0,(+g.pctMario||0)/100)):.5;
+const yen=n=>'¥'+Math.round(n).toLocaleString('es-CL');
+const clp=n=>'$'+Math.round(n*rate).toLocaleString('es-CL');
+const fmtDay=s=>{const d=new Date(s+'T12:00:00Z');return isNaN(d)?s:d.toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'})};
+const isPago=g=>g.tipo==='pago'||g.tipo==='prestamo';
+const KW=[['transporte',/tren|metro|suica|pasmo|shinkansen|bus|taxi|jr\b|pase|subte|ferry|bici/i],['comida',/comida|ramen|sushi|caf[eé]|konbini|7-?eleven|lawson|family ?mart|almuerzo|cena|desayuno|izakaya|udon|soba|yakitori|bento|cerveza|t[eé]|helado|okonomiyaki|takoyaki|restaurant/i],['alojamiento',/hotel|ryokan|hostal|airbnb|alojamiento|capsula|cápsula/i],['entradas',/templo|santuario|museo|entrada|tour|castillo|onsen|teamlab|parque|jard[ií]n|mirador|tower|torre/i],['compras',/souvenir|recuerdo|regalo|ropa|don quijote|donki|uniqlo|daiso|tienda|compra/i]];
+const SEED=[['Konbini','comida'],['Metro','transporte'],['Ramen','comida'],['Café','comida'],['Templo','entradas'],['Souvenirs','compras']];
+const digits=s=>String(s).replace(/[^0-9]/g,'');
+const fmtIn=s=>{const d=digits(s);return d?(+d).toLocaleString('es-CL'):''};
+const amt=()=>+digits($('#fMonto').value)||0;
+function balance(){let b=0;for(const g of gastos){const a=toJPY(g),m=share(g);if(g.pagador==='mario')b+=a*(1-m);else b-=a*m}return b}
+const repTxt=g=>g.reparto==='mario'?'para Mario':g.reparto==='romina'?'para Romina':g.reparto==='custom'?`Mario ${Math.round(share(g)*100)}% · Romina ${100-Math.round(share(g)*100)}%`:'mitad y mitad';
+
+function renderTicket(){
+  const b=balance(),a=Math.abs(b);
+  const lab=$('#tkLabel'),btn=$('#settleBtn');
+  if(a<1){lab.textContent=gastos.length?'Están a mano':'Aún no hay gastos';$('#tkAmt').textContent='¥0';$('#tkClp').textContent=' ';btn.hidden=true;$('#confirm').classList.remove('on')}
+  else{const deb=b>0?'romina':'mario',cred=b>0?'mario':'romina';lab.textContent=`${P[deb]} le debe a ${P[cred]}`;$('#tkAmt').textContent=yen(a);$('#tkClp').textContent='≈ '+clp(a)+' CLP';btn.hidden=!db||!canWrite;
+    $('#confirmTxt').textContent=`Se registrará que ${P[deb]} le pagó ${yen(a)} (≈ ${clp(a)}) a ${P[cred]} y el saldo queda en cero.`}
+  renderStub();
+}
+let asc=store.get('orden')==='asc',cvDir='JPY',ini='2026-12-03',fin='2026-12-22';
+const dnum=s=>Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))/864e5;
+const fmtRate=v=>'$'+v.toLocaleString('es-CL',{maximumFractionDigits:2});
+function renderStub(){
+  const t=dnum(today()),a=dnum(ini),b=dnum(fin),n=b-a+1;let s;
+  if(!(n>0))s='Viaje a Japón';else if(t<a){const k=a-t;s=k===1?'Mañana parten a Japón':`Faltan ${k} días para Japón`}else if(t>b)s='Viaje terminado · ¡okaeri!';else s=`Día ${t-a+1} de ${n} en Japón`;
+  $('#tripDay').textContent=s;$('#rateLbl').textContent='1 ¥ ≈ '+fmtRate(rate);
+  const yenSide=cvDir==='JPY';$('#cvFrom').textContent=yenSide?'¥':'$';
+  const v=+$('#cvIn').value||0;$('#cvOut').textContent=yenSide?'$'+Math.round(v*rate).toLocaleString('es-CL'):yen(v/rate);
+  const refs=yenSide?[100,500,1000,3000,5000,10000]:[1000,5000,10000,20000,50000];
+  $('#ref').innerHTML=refs.map(x=>`<button type="button" data-x="${x}"><b class="num">${yenSide?yen(x):'$'+x.toLocaleString('es-CL')}</b><small class="num">${yenSide?'$'+Math.round(x*rate).toLocaleString('es-CL'):yen(x/rate)}</small></button>`).join('');
+  const m=Math.round(rate*2)/2;$('#tip').textContent=`Cálculo rápido: multiplica los yenes por ${m.toLocaleString('es-CL')} (¥1.000 ≈ $${Math.round(1000*rate).toLocaleString('es-CL')}).`;
+}
+$('#cvIn').addEventListener('input',renderStub);
+$('#cvSwap').onclick=()=>{const v=+$('#cvIn').value||0;const out=cvDir==='JPY'?Math.round(v*rate):Math.round(v/rate);cvDir=cvDir==='JPY'?'CLP':'JPY';$('#cvIn').value=v?out:'';renderStub()};
+$('#ref').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b){$('#cvIn').value=b.dataset.x;renderStub()}});
+function renderFilters(){
+  $('#filters').innerHTML=[['todas','Todas',''],...CATS,['pago','Préstamos y pagos','#e2412b']].map(c=>`<button type="button" class="chip" data-f="${c[0]}" aria-pressed="${filt===c[0]}">${c[2]?`<span class="dot" style="background:${c[2]}"></span>`:''}${esc(c[1])}</button>`).join('');
+}
+function renderList(){
+  const s=q.trim().toLowerCase();
+  const items=gastos.filter(g=>(filt==='todas'||(filt==='pago'?isPago(g):(!isPago(g)&&g.cat===filt)))&&(!s||String(g.desc||'').toLowerCase().includes(s)||String(g.ciudad||'').toLowerCase().includes(s)))
+    .sort((a,b)=>(String(b.fecha).localeCompare(String(a.fecha))||(b.creado||0)-(a.creado||0))*(asc?-1:1));
+  $('#sortBtn').textContent=asc?'Más antiguos primero ⇅':'Más recientes primero ⇅';
+  $('#cnt').textContent=items.length?items.length+(items.length===1?' movimiento':' movimientos'):'';
+  if(!items.length){$('#list').innerHTML=gastos.length?`<div class="empty"><b>Nada por aquí</b>Prueba otra búsqueda o categoría.</div>`:`<div class="empty"><b>Primer gasto, primer ramen</b>Toca “+ Gasto” para anotar lo que pagaron. El saldo aparece arriba en los dos iPhone.</div>`;return}
+  const days={};for(const g of items)(days[g.fecha]=days[g.fecha]||[]).push(g);
+  $('#list').innerHTML=Object.keys(days).map(d=>{const tot=days[d].filter(g=>!isPago(g)).reduce((t,g)=>t+toJPY(g),0);
+    return `<div class="day"><h3><span>${esc(fmtDay(d))}</span><span class="num">${tot?yen(tot):''}</span></h3>${days[d].map(g=>{const c=isPago(g)?['pago',g.tipo==='pago'?'Pago para saldar':'Préstamo','#e2412b']:(CAT[g.cat]||CAT.otros);const a=toJPY(g);
+      return `<button type="button" class="row ${isPago(g)?'pago':''}" data-id="${esc(g._id)}"><span class="dot" style="background:${c[2]}"></span><span><div class="t">${esc(g.desc||c[1])}</div><div class="m">${isPago(g)?`${esc(P[g.pagador]||'')} le pasó a ${esc(P[g.reparto]||'')}`:`Pagó ${esc(P[g.pagador]||'?')} · ${esc(repTxt(g))}${g.ciudad?' · '+esc(g.ciudad):''}`}</div></span><span class="r num"><b>${g.moneda==='CLP'?'$'+Math.round(+g.monto||0).toLocaleString('es-CL'):yen(a)}</b><span class="m">${g.moneda==='CLP'?yen(a):clp(a)}</span></span></button>`}).join('')}</div>`}).join('');
+}
+function bars(rows,max){return rows.map(r=>`<div class="bar"><span>${esc(r[0])}</span><span class="tr"><span style="width:${max?Math.max(2,r[1]/max*100):0}%;background:${r[2]}"></span></span><span class="num">${yen(r[1])}</span></div>`).join('')}
+function renderSum(){
+  const gs=gastos.filter(g=>!isPago(g));
+  if(!gs.length){$('#sum').innerHTML='<div class="empty"><b>Sin datos aún</b>Cuando anoten gastos, aquí verán en qué se fue la plata.</div>';return}
+  const tot=gs.reduce((t,g)=>t+toJPY(g),0);let cm=0,pm=0,pr=0;
+  for(const g of gs){const a=toJPY(g);cm+=a*share(g);if(g.pagador==='mario')pm+=a;else pr+=a}
+  const ndays=new Set(gs.map(g=>g.fecha)).size||1;
+  const byCat=CATS.map(c=>[c[1],gs.filter(g=>g.cat===c[0]).reduce((t,g)=>t+toJPY(g),0),c[2]]).filter(r=>r[1]>0).sort((a,b)=>b[1]-a[1]);
+  const byCity=allCities().map(c=>[c,gs.filter(g=>g.ciudad===c).reduce((t,g)=>t+toJPY(g),0),'var(--ai2)']).filter(r=>r[1]>0).sort((a,b)=>b[1]-a[1]);
+  $('#sum').innerHTML=`<h2>Total del viaje</h2><div class="kpis"><div class="kpi"><small>Gastado entre los dos</small><b class="num">${yen(tot)}</b><small class="num">≈ ${clp(tot)}</small></div><div class="kpi"><small>Por día (${ndays})</small><b class="num">${yen(tot/ndays)}</b><small class="num">≈ ${clp(tot/ndays)}</small></div><div class="kpi"><small>Gastos anotados</small><b class="num">${gs.length}</b></div></div>
+  <h2>Por categoría</h2>${bars(byCat,byCat[0]?.[1])}
+  <h2>Por ciudad</h2>${bars(byCity,byCity[0]?.[1])}
+  <h2>Cada uno</h2>${bars([['Mario pagó',pm,'var(--ai)'],['Romina pagó',pr,'var(--shu)'],['Le tocó a Mario',cm,'#8a95b8'],['Le tocó a Romina',tot-cm,'#f0a093']],Math.max(pm,pr,cm,tot-cm))}`;
+}
+function renderAll(){renderTicket();renderList();renderSum()}
+
+function route(){const v=['gastos','resumen','ajustes'].includes(location.hash.slice(1))?location.hash.slice(1):'gastos';
+  document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
+  document.querySelectorAll('nav.tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+addEventListener('hashchange',route);
+
+const seg=(id,key)=>{const el=$(id);const paint=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===f[key]));
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;f[key]=b.dataset.v;paint();if(key==='reparto')$('#pctBox').hidden=f.reparto!=='custom';if(key==='tipo'||key==='pagador')applyTipo();conv()});return paint};
+const paintTipo=seg('#fTipo','tipo'),paintMon=seg('#fMoneda','moneda'),paintPag=seg('#fPag','pagador'),paintRep=seg('#fRep','reparto');
+const paintCat=()=>{$('#fCat').innerHTML=CATS.map(c=>`<button type="button" class="chip" data-c="${c[0]}" aria-pressed="${f.cat===c[0]}"><span class="dot" style="background:${c[2]}"></span>${esc(c[1])}</button>`).join('')};
+$('#fCat').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){f.cat=b.dataset.c;f.catManual=true;paintCat()}});
+function paintQuick(){const cnt={};for(const g of gastos){if(isPago(g)||!g.desc)continue;const k=g.desc.trim();if(!k||k.length>24)continue;const o=cnt[k.toLowerCase()]||(cnt[k.toLowerCase()]={d:k,c:g.cat,n:0});o.n++}
+  let list=Object.values(cnt).sort((a,b)=>b.n-a.n).slice(0,8).map(o=>[o.d,o.c]);for(const s of SEED){if(list.length>=8)break;if(!list.some(x=>x[0].toLowerCase()===s[0].toLowerCase()))list.push(s)}
+  $('#fQuick').innerHTML=list.map(x=>`<button type="button" class="chip" data-d="${esc(x[0])}" data-c="${esc(CAT[x[1]]?x[1]:'otros')}"><span class="dot" style="background:${(CAT[x[1]]||CAT.otros)[2]}"></span>${esc(x[0])}</button>`).join('')}
+$('#fQuick').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;$('#fDesc').value=b.dataset.d;f.cat=b.dataset.c;f.catManual=true;paintCat();if(!amt())$('#fMonto').focus()});
+$('#fDesc').addEventListener('input',e=>{if(f.catManual||f.tipo!=='gasto')return;const v=e.target.value;for(const [c,re] of KW)if(re.test(v)){if(f.cat!==c){f.cat=c;paintCat()}return}});
+function applyTipo(){const mov=f.tipo==='prestamo';
+  for(const id of ['#repField','#catField','#cityField','#fQuick'])$(id).hidden=mov;
+  $('#fPagLbl').textContent=mov?'¿Quién entrega el dinero?':'Pagó';$('#movTxt').hidden=!mov;
+  const o=f.pagador==='mario'?'romina':'mario';
+  $('#movTxt').innerHTML=`<b>${P[f.pagador]}</b> le pasa dinero a <b>${P[o]}</b>. Si es un préstamo, ${P[o]} queda debiéndolo; si es una devolución, se descuenta de lo que ${P[f.pagador]} debía.`;
+  $('#fDesc').placeholder=mov?'Préstamo para el tren':'Ramen en Shibuya';
+  if(!editId)$('#shTitle').textContent=mov?'Préstamo o devolución':'Nuevo gasto'}
+function paintWhen(){const v=$('#fFecha').value||today();const t=today();const d=new Date(v+'T12:00:00Z');const sh=isNaN(d)?v:d.toLocaleDateString('es-CL',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});$('#whenTxt').textContent=(v===t?'Hoy · ':'')+sh}
+$('#whenBtn').onclick=()=>{$('#fFecha').hidden=false;$('#whenBox').hidden=true;try{$('#fFecha').showPicker()}catch(e){$('#fFecha').focus()}};
+$('#fFecha').addEventListener('change',paintWhen);
+const paintCity=()=>{const cs=cityRoute();if(f.ciudad&&!cs.includes(f.ciudad))cs.push(f.ciudad);$('#fCity').innerHTML=cs.map(c=>`<button type="button" class="chip" data-city="${esc(c)}" aria-pressed="${f.ciudad===c}">${esc(c)}</button>`).join('')};
+$('#fCity').addEventListener('click',e=>{const b=e.target.closest('[data-city]');if(b){f.ciudad=b.dataset.city;$('#fCityNew').value='';paintCity()}});
+$('#fCityNew').addEventListener('input',e=>{const v=e.target.value.trim();if(v){f.ciudad='';paintCity()}});
+
+const pct=()=>{const v=+$('#fPct').value;$('#pctOut').textContent=v;$('#pctOut2').textContent=100-v};
+$('#fPct').addEventListener('input',pct);
+function conv(){const n=amt();$('#fConv').textContent=n?(f.moneda==='JPY'?'≈ '+clp(n)+' CLP':'≈ '+yen(n/rate)):' '}
+$('#fMonto').addEventListener('input',e=>{const el=e.target,end=el.selectionStart===el.value.length;el.value=fmtIn(el.value);if(end)el.setSelectionRange(el.value.length,el.value.length);conv()});
+
+function openSheet(g){
+  editId=g?g._id:null;$('#fErr').textContent='';
+  $('#shTitle').textContent=g?(isPago(g)?'Editar préstamo o pago':'Editar gasto'):'Nuevo gasto';
+  $('#fMonto').value=g?fmtIn(Math.round(+g.monto||0)):'';$('#fDesc').value=g?g.desc||'':'';
+  f.tipo=g&&isPago(g)?'prestamo':'gasto';f.catManual=!!g;$('#fTipo').hidden=!!g;
+  f.moneda=g?.moneda||'JPY';f.pagador=g?.pagador||store.get('pagador')||me;f.reparto=g?.reparto||'mitad';f.cat=g?.cat&&CAT[g.cat]?g.cat:'comida';
+  $('#fPct').value=g?.pctMario??50;pct();$('#pctBox').hidden=f.reparto!=='custom';
+  f.ciudad=g?(g.ciudad||''):(store.get('ciudad')||'Tokio');$('#fCityNew').value='';paintCity();$('#fFecha').value=g?.fecha||today();
+  const other=!!g&&g.fecha!==today();$('#fFecha').hidden=!other;$('#whenBox').hidden=other;paintWhen();
+  paintTipo();paintMon();paintPag();paintRep();paintCat();paintQuick();applyTipo();conv();
+  $('#fDel').hidden=!g;$('#fDel').textContent='Eliminar';$('#fDel').dataset.arm='';
+  $('#sheet').classList.add('on');if(!g)setTimeout(()=>$('#fMonto').focus(),60);
+}
+const closeSheet=()=>{$('#sheet').classList.remove('on');editId=null};
+$('#shX').onclick=closeSheet;$('#shBg').onclick=closeSheet;
+addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+$('#fab').onclick=()=>openSheet(null);
+$('#list').addEventListener('click',e=>{const b=e.target.closest('.row');if(!b)return;const g=gastos.find(x=>x._id===b.dataset.id);if(g&&db&&canWrite)openSheet(g)});
+$('#filters').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;filt=b.dataset.f;renderFilters();renderList()});
+$('#sortBtn').onclick=()=>{asc=!asc;store.set('orden',asc?'asc':'desc');renderList()};
+$('#q').addEventListener('input',e=>{q=e.target.value;renderList()});
+
+function fail(e){if(e&&e.code==='permission-denied'){canWrite=false;$('#status').textContent='Este correo no tiene permiso para anotar. Revisa que esté en las reglas de Firestore.';$('#fab').disabled=true}
+  else if(e&&e.code==='resource-exhausted')$('#status').textContent='Se alcanzó el límite gratuito de Firebase por hoy; intenta más tarde.';
+  else $('#status').textContent='No se pudo guardar. Revisa la conexión e inténtalo de nuevo.';renderTicket()}
+
+$('#form').addEventListener('submit',async e=>{
+  e.preventDefault();if(!db)return;
+  const monto=amt();
+  if(!(monto>0)){$('#fErr').textContent='Ingresa un monto mayor que cero.';$('#fMonto').focus();return}
+  const wasEdit=!!editId,old=editId?gastos.find(x=>x._id===editId):null,mov=f.tipo==='prestamo';
+  const desc=$('#fDesc').value.trim()||(mov?(old?.tipo==='pago'?'Pago para saldar':'Préstamo'):CAT[f.cat][1]);
+  const to=f.pagador==='mario'?'romina':'mario';
+  const data=mov?{tipo:old?.tipo==='pago'?'pago':'prestamo',desc,monto,moneda:f.moneda,pagador:f.pagador,reparto:to,pctMario:to==='mario'?100:0,cat:'pago',ciudad:'',fecha:$('#fFecha').value||today(),creado:old?.creado||Date.now()}
+    :{tipo:'gasto',desc,monto,moneda:f.moneda,pagador:f.pagador,reparto:f.reparto,pctMario:+$('#fPct').value,cat:f.cat,ciudad:normCity($('#fCityNew').value)||f.ciudad||'',fecha:$('#fFecha').value||today(),creado:old?.creado||Date.now()};
+  store.set('pagador',f.pagador);if(!mov)store.set('ciudad',data.ciudad);
+  const ref=editId?db.collection('gastos').doc(editId):db.collection('gastos').doc();
+  ref.set(data).catch(fail);closeSheet();toast(wasEdit?'Cambios guardados ✓':(mov?'Préstamo anotado ✓':'Gasto guardado ✓'),false);
+});
+$('#fDel').addEventListener('click',async()=>{
+  const b=$('#fDel');if(!b.dataset.arm){b.dataset.arm='1';b.textContent='¿Seguro? Toca otra vez';return}
+  const g=gastos.find(x=>x._id===editId);if(!g)return;const {_id,...rest}=g;
+  db.collection('gastos').doc(_id).delete().catch(fail);undoData={id:_id,data:rest};closeSheet();toast('Gasto eliminado')
+});
+function toast(t,undo=true){if(!undo)undoData=null;$('#undo').hidden=!undo;$('#toastTxt').textContent=t;$('#toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>{$('#toast').classList.remove('on');undoData=null},undo?7000:2200)}
+$('#undo').onclick=async()=>{if(!undoData)return;const u=undoData;undoData=null;$('#toast').classList.remove('on');db.collection('gastos').doc(u.id).set(u.data).catch(fail)};
+
+$('#settleBtn').onclick=()=>$('#confirm').classList.add('on');
+$('#confirmNo').onclick=()=>$('#confirm').classList.remove('on');
+$('#confirmYes').onclick=async()=>{const b=balance(),a=Math.round(Math.abs(b));if(a<1||!db)return;const deb=b>0?'romina':'mario',cred=b>0?'mario':'romina';
+  db.collection('gastos').doc().set({tipo:'pago',desc:'Pago para saldar',monto:a,moneda:'JPY',pagador:deb,reparto:cred,pctMario:cred==='mario'?100:0,cat:'pago',ciudad:'',fecha:today(),creado:Date.now()}).catch(fail);$('#confirm').classList.remove('on')};
+
+let rateSaved=null;
+$('#rate').addEventListener('change',async e=>{const v=Math.round((+e.target.value)*1000)/1000;if(!(v>0)||v===rateSaved||!db)return;rate=v;renderAll();
+  saveCfg()});
+function saveCfg(){rateSaved=rate;db.doc('config/viaje').set({clpPorYen:rate,inicio:ini,fin:fin}).catch(fail)}
+$('#dIni').value=ini;$('#dFin').value=fin;
+for(const id of ['#dIni','#dFin'])$(id).addEventListener('change',()=>{const a=$('#dIni').value,b=$('#dFin').value;if(!a||!b||a>b||!db)return;if(a===ini&&b===fin)return;ini=a;fin=b;renderStub();saveCfg()});
+$('#rate').value=rate;
+
+renderFilters();route();renderAll();
+
+const CFG=window.ROMA_CONFIG||{};
+let started=false;
+function start(){
+  if(started)return;started=true;
+  $('#fab').disabled=false;
+  let timer=setTimeout(()=>{$('#status').textContent='Sin conexión por ahora. Puedes anotar igual: se sube solo cuando vuelva la señal.'},10000);
+  db.collection('gastos').onSnapshot({includeMetadataChanges:true},s=>{gastos=s.docs.map(d=>({...d.data(),_id:d.id}));if(!s.metadata.fromCache){clearTimeout(timer);if($('#status').textContent.startsWith('Sin conexión'))$('#status').textContent=''}renderAll();checkImport()},
+    e=>{clearTimeout(timer);fail(e)});
+  db.doc('config/viaje').onSnapshot(s=>{if(!s.exists)return;const d=s.data(),v=+d.clpPorYen;if(v>0){rate=v;rateSaved=v;if(document.activeElement!==$('#rate'))$('#rate').value=v}
+    if(/^\d{4}-\d\d-\d\d$/.test(d.inicio||'')&&/^\d{4}-\d\d-\d\d$/.test(d.fin||'')){ini=d.inicio;fin=d.fin;$('#dIni').value=ini;$('#dFin').value=fin}renderAll()},()=>{});
+}
+let imp=null;
+fetch('import.json').then(r=>r.ok?r.json():null).then(j=>{imp=Array.isArray(j)?j:null;checkImport()}).catch(()=>{});
+function checkImport(){const left=imp?imp.filter(x=>x&&x.id&&!gastos.some(g=>g._id===x.id)):[];$('#impBox').hidden=!db||!left.length;
+  if(left.length)$('#impTxt').textContent=`Hay ${left.length} ${left.length===1?'gasto':'gastos'} anotados en la versión de Claude que aún no están aquí. Si eran de prueba, ignora esto.`}
+$('#impBtn').onclick=()=>{if(!imp||!db)return;for(const x of imp){if(!x||!x.id||gastos.some(g=>g._id===x.id))continue;db.collection('gastos').doc(String(x.id)).set(x.data).catch(fail)}toast('Gastos traídos ✓',false)};
+$('#logout').onclick=()=>{firebase.auth().signOut().then(()=>location.reload())};
+$('#loginForm').addEventListener('submit',e=>{e.preventDefault();$('#lErr').textContent='';$('#lBtn').disabled=true;
+  firebase.auth().signInWithEmailAndPassword($('#lEmail').value.trim(),$('#lPass').value).catch(err=>{
+    const c=err&&err.code||'';$('#lErr').textContent=c==='auth/network-request-failed'?'Sin conexión. Inténtalo con señal.':/api-key|invalid-api|configuration/.test(c)?'La configuración de Firebase en config.js no calza (revisa el apiKey).':c==='auth/too-many-requests'?'Demasiados intentos. Espera un rato.':'Correo o clave incorrectos.'}).finally(()=>{$('#lBtn').disabled=false})});
+if(!window.firebase||!CFG.firebase||!CFG.firebase.apiKey||/PEGA/.test(CFG.firebase.apiKey)){
+  $('#status').textContent='Falta configurar config.js con los datos de Firebase.';$('#tkLabel').textContent='App sin configurar';
+}else{
+  firebase.initializeApp(CFG.firebase);
+  const fdb=firebase.firestore();
+  fdb.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+  firebase.auth().onAuthStateChanged(u=>{
+    if(!u){$('#login').hidden=false;$('#loginForm').hidden=false;$('#whoForm').hidden=true;$('#tkLabel').textContent='Inicia sesión';return}
+    const em=(u.email||'').toLowerCase(),key='yo:'+u.uid;
+    const go=()=>{me=store.get(key)==='romina'?'romina':'mario';$('#login').hidden=true;$('#whoami').textContent=`Conectado como ${P[me]} (${em}).`;db=fdb;start()};
+    if(store.get(key))return go();
+    $('#login').hidden=false;$('#loginForm').hidden=true;$('#whoForm').hidden=false;
+    $('#whoForm').onclick=e=>{const b=e.target.closest('[data-yo]');if(!b)return;store.set(key,b.dataset.yo);go()};
+  });
+}
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
