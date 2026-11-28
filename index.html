@@ -36,7 +36,6 @@ button{cursor:pointer}
 .wrap{max-width:640px;margin:0 auto;padding:0 16px}
 header{background:var(--ai);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 0 26px}
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--ai);z-index:15}
-html{overscroll-behavior-y:none}
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 header h1{font-size:28px;line-height:1.05;margin:0;font-weight:900;letter-spacing:.01em}
 header .sub{color:#b9c3e6;font-size:14px}
@@ -75,7 +74,8 @@ nav.tabs{position:sticky;top:env(safe-area-inset-top);z-index:5;background:var(-
 nav.tabs .wrap{display:flex;gap:4px}
 nav.tabs a{flex:1;text-align:center;padding:13px 0;text-decoration:none;color:var(--mute);font-weight:600;border-bottom:3px solid transparent}
 nav.tabs a[aria-current=page]{color:var(--ink);border-color:var(--shu)}
-main{padding:16px 0 calc(110px + env(safe-area-inset-bottom))}
+main{padding:16px 0 0}
+.spacer{height:calc(var(--dockH,120px) + 28px)}
 .view{display:none}.view.on{display:block}
 .note{font-size:14px;color:var(--mute);background:var(--soft);border-radius:10px;padding:10px 12px;margin:0 0 12px}
 .note:empty{display:none}
@@ -220,7 +220,8 @@ h2{font-size:22px;margin:22px 0 10px;line-height:1.1}
     </div>
   </section>
 </main>
-<div class="dock"><button class="fab" id="fab" type="button" disabled>+ Anotar gasto</button></div>
+<div class="spacer" aria-hidden="true"></div>
+<div class="dock" id="dock"><button class="fab" id="fab" type="button" disabled>+ Anotar gasto</button></div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle">
   <div class="bg" id="shBg"></div>
@@ -454,6 +455,7 @@ for(const id of ['#dIni','#dFin'])$(id).addEventListener('change',()=>{const a=$
 $('#rate').value=rate;
 
 renderFilters();route();renderAll();
+{const d=$('#dock'),fit=()=>document.documentElement.style.setProperty('--dockH',d.getBoundingClientRect().height+'px');new ResizeObserver(fit).observe(d);addEventListener('resize',fit);fit()}
 
 const CFG=window.ROMA_CONFIG||{};
 let started=false;
