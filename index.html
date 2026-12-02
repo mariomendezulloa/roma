@@ -387,20 +387,22 @@ function renderMio(){
     if(!inTrip(g)){fuera+=v;continue}
     tot+=v;if(g._priv)pers+=v;else comp+=v;byCat[g.cat]=(byCat[g.cat]||0)+v;
     const d=dnum(g.fecha);if(d===t)hoy+=v;else if(d<t)antes+=v}
-  const B=budget,pct=B?tot/B*100:0;let html='';
-  html+=`<div class="mio-card"><div class="mio-sub">${esc(P[me])}, llevas gastado en Japón</div><div class="mio-big num">${pesos(tot)}</div><div class="mio-sub num">≈ ${yen(tot/rate)}${B?` · de ${pesos(B)} (${Math.round(pct)}%)`:''}</div>`;
-  if(B)html+=`<div class="meter ${pct>100?'over':''}"><span style="width:${Math.min(100,pct)}%"></span></div><div class="mio-sub num">${tot<=B?'Te quedan '+pesos(B-tot):'Te pasaste por '+pesos(tot-B)}</div>`;
-  if(B&&n>0){
-    if(t<a)html+=`<p class="pace">Para el viaje tienes ${pesos(B/n)} por día (${yen(B/n/rate)}) durante ${n} días.</p>`;
-    else if(t>b)html+=`<p class="pace ${tot<=B?'ok':'bad'}">Viaje terminado: ${tot<=B?'quedaste '+pesos(B-tot)+' bajo el presupuesto':'gastaste '+pesos(tot-B)+' sobre el presupuesto'}.</p>`;
-    else{const rest=b-t+1,disp=(B-antes)/rest,queda=disp-hoy,esper=B*(t-a+1)/n,dif=tot-esper;
-      html+=`<div class="mio-grid"><div class="kpi"><small>Disponible hoy</small><b class="num">${pesos(Math.max(0,disp))}</b><small class="num">${yen(Math.max(0,disp)/rate)}</small></div><div class="kpi"><small>Gastado hoy</small><b class="num">${pesos(hoy)}</b><small class="num">${queda>=0?'quedan '+pesos(queda):'pasado por '+pesos(-queda)}</small></div></div>`;
-      html+=`<p class="pace ${dif<=0?'ok':'bad'}">${Math.abs(dif)<1000?'Vas justo según lo planeado.':dif<0?'Vas '+pesos(-dif)+' por debajo de lo planeado a esta altura.':'Vas '+pesos(dif)+' por encima de lo planeado a esta altura.'}</p>`}
-  }else if(!B)html+=`<p class="pace">Define tu presupuesto abajo para ver cuánto puedes gastar por día.</p>`;
+  const B=budget,dia=d=>d===1?'1 día':d+' días';let html='<div class="mio-card">';
+  if(!B){html+=`<div class="mio-sub">Llevas gastado en Japón</div><div class="mio-big num">${pesos(tot)}</div><div class="mio-sub num">${yen(tot/rate)}</div><p class="pace">Escribe tu presupuesto abajo y te digo cuánto puedes gastar cada día.</p>`}
+  else if(t<a){html+=`<div class="mio-sub">Cuando empiece el viaje, podrás gastar</div><div class="mio-big num">${pesos(B/n)} al día</div><div class="mio-sub num">${yen(B/n/rate)} al día · ${pesos(B)} para ${dia(n)}</div>`}
+  else if(t>b){html+=`<div class="mio-sub">Viaje terminado. Gastaste</div><div class="mio-big num">${pesos(tot)}</div><div class="mio-sub num">de ${pesos(B)} · ${tot<=B?'te sobraron '+pesos(B-tot):'te pasaste por '+pesos(tot-B)}</div>`}
+  else{const rest=b-t+1,disp=Math.max(0,(B-antes)/rest),queda=disp-hoy;
+    html+=`<div class="mio-sub">Hoy todavía puedes gastar</div><div class="mio-big num" style="color:${queda>=0?'inherit':'var(--shu)'}">${queda>=0?pesos(queda):'−'+pesos(-queda)}</div>
+    <div class="mio-sub">${yen(Math.abs(queda)/rate)} · hoy ya gastaste ${pesos(hoy)} de ${pesos(disp)}</div>`;
+    const pct=tot/B*100;
+    html+=`<div class="meter ${pct>100?'over':''}"><span style="width:${Math.min(100,pct)}%"></span></div>
+    <div class="mio-sub">Llevas ${pesos(tot)} de ${pesos(B)}. Te quedan ${pesos(Math.max(0,B-tot))} · faltan ${dia(rest)}, contando hoy.</div>
+    <p class="hint" style="margin:10px 0 0">El monto de cada día se recalcula solo: lo que te queda ÷ los días que faltan. Si hoy gastas menos, mañana tienes más.</p>`}
   html+='</div>';
-  if(tot){html+=`<h2>En qué se fue</h2>${barsP([['Mi parte de lo compartido',comp,'var(--ai2)'],['Personal (solo yo)',pers,'var(--sel)']])}`;
-    const cats=CATS.map(c=>[c[1],byCat[c[0]]||0,c[2]]).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]);html+=`<h2>Por categoría</h2>${barsP(cats)}`}
-  if(fuera)html+=`<p class="hint">Fuera de las fechas del viaje: ${pesos(fuera)} (no cuenta en el presupuesto).</p>`;
+  if(tot){html+=`<h2>En qué se fue</h2>${barsP([['Compartido',comp,'var(--ai2)'],['Solo mío',pers,'var(--sel)']])}`;
+    const cats=CATS.map(c=>[c[1],byCat[c[0]]||0,c[2]]).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]);
+    if(cats.length>1)html+=`<details style="margin-top:8px"><summary style="min-height:44px;display:flex;align-items:center;color:var(--sel);font-weight:700;cursor:pointer">Ver por categoría</summary>${barsP(cats)}</details>`}
+  if(fuera)html+=`<p class="hint">Antes o después del viaje: ${pesos(fuera)} (no cuenta).</p>`;
   $('#mio').innerHTML=html;
 }
 function barsP(rows){const max=Math.max(...rows.map(x=>x[1]),0);return rows.map(x=>`<div class="bar"><span>${esc(x[0])}</span><span class="tr"><span style="width:${max?Math.max(2,x[1]/max*100):0}%;background:${x[2]}"></span></span><span class="num">${pesos(x[1])}</span></div>`).join('')}
