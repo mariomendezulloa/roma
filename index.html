@@ -108,6 +108,20 @@ h2{font-size:22px;margin:22px 0 10px;line-height:1.1}
 .bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;font-size:15px}
 .bar .tr{height:12px;background:var(--soft);border-radius:6px;overflow:hidden}
 .bar .tr span{display:block;height:100%;border-radius:6px}
+.mio-card{background:var(--soft);border-radius:14px;padding:16px;margin-top:4px}
+.mio-big{font:900 clamp(30px,9vw,40px)/1.05 "Zen Kaku Gothic New",Inter,sans-serif;margin:4px 0 2px}
+.mio-sub{color:var(--mute);font-size:14px}
+.meter{height:14px;background:var(--bg);border-radius:7px;overflow:hidden;margin:12px 0 6px}
+.meter span{display:block;height:100%;border-radius:7px;background:var(--sel)}
+.meter.over span{background:var(--shu)}
+.mio-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.mio-grid .kpi{background:var(--bg);grid-column:auto!important}
+.pace{margin:12px 0 0;font-weight:600}
+.pace.ok{color:light-dark(#1f7a4d,#5fd39a)}.pace.bad{color:var(--shu)}
+.budrow{display:flex;gap:8px;align-items:center;margin-top:8px}
+.budrow .inp{flex:1}
+.lock{display:inline-block;font-size:12px;font-weight:700;color:var(--sel);border:1px solid currentColor;border-radius:6px;padding:0 5px;margin-right:4px}
+.privhint{font-size:13px;color:var(--sel);margin:6px 0 0;font-weight:600}
 .field{margin:14px 0}
 .field>label,.lbl{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
 .inp{width:100%;min-height:48px;font-size:16px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 12px}
@@ -183,7 +197,7 @@ h2{font-size:22px;margin:22px 0 10px;line-height:1.1}
   </div>
 </header>
 <nav class="tabs" aria-label="Secciones"><div class="wrap">
-  <a href="#gastos" data-v="gastos">Gastos</a><a href="#resumen" data-v="resumen">Resumen</a><a href="#ajustes" data-v="ajustes">Ajustes</a>
+  <a href="#gastos" data-v="gastos">Gastos</a><a href="#mio" data-v="mio">Mi viaje</a><a href="#resumen" data-v="resumen">Resumen</a><a href="#ajustes" data-v="ajustes">Ajustes</a>
 </div></nav>
 <main class="wrap">
   <p class="note" id="status"></p>
@@ -192,6 +206,12 @@ h2{font-size:22px;margin:22px 0 10px;line-height:1.1}
     <div class="chips" id="filters"></div>
     <div class="sortbar"><span id="cnt"></span><button type="button" id="sortBtn">Más recientes primero ⇅</button></div>
     <div id="list"></div>
+  </section>
+  <section class="view" id="v-mio"><div id="mio"></div>
+    <h2>Mi presupuesto</h2>
+    <p class="hint" style="margin:0">Solo para lo que gastas en Japón durante las fechas del viaje. Es privado: solo lo ves tú.</p>
+    <div class="budrow"><input class="inp num" id="bud" type="text" inputmode="numeric" placeholder="$1.500.000" aria-label="Presupuesto en pesos"><button class="btn ai" type="button" id="budSave">Guardar</button></div>
+    <p class="hint num" id="budConv">&nbsp;</p>
   </section>
   <section class="view" id="v-resumen"><div id="sum"></div></section>
   <section class="view" id="v-ajustes">
@@ -236,6 +256,7 @@ h2{font-size:22px;margin:22px 0 10px;line-height:1.1}
     <div class="field"><span class="lbl" id="fPagLbl">Pagó</span><div class="seg" id="fPag"><button type="button" data-v="mario">Mario</button><button type="button" data-v="romina">Romina</button></div></div>
     <p class="movtxt" id="movTxt" hidden></p>
     <div class="field" id="repField"><span class="lbl">¿Para quién?</span><div class="seg" id="fRep"><button type="button" data-v="mitad">Mitad</button><button type="button" data-v="mario">Para Mario</button><button type="button" data-v="romina">Para Romina</button><button type="button" data-v="custom">%</button></div>
+      <p class="privhint" id="privHint" hidden>Personal: solo lo ves tú y no cambia el saldo entre ustedes.</p>
       <div id="pctBox" hidden style="margin-top:8px"><label class="lbl" for="fPct">Parte de Mario: <span id="pctOut">50</span>% · Romina <span id="pctOut2">50</span>%</label><input id="fPct" type="range" min="0" max="100" step="5" value="50" style="width:100%;min-height:44px"></div></div>
     <div class="field" id="catField"><span class="lbl">Categoría</span><div class="chips" id="fCat" style="flex-wrap:wrap;overflow:visible"></div></div>
     <div class="field" id="cityField"><span class="lbl">Ciudad</span><div class="chips" id="fCity" style="flex-wrap:wrap;overflow:visible"></div>
@@ -284,7 +305,7 @@ function cityRoute(){const first={};for(const g of gastos){if(isPago(g)||!g.ciud
   return [...used,...PLAN.filter(c=>!first[c])]}
 function allCities(){const s=new Set(PLAN);for(const g of gastos)if(g.ciudad)s.add(g.ciudad);return [...s]}
 const P={mario:'Mario',romina:'Romina'};
-let gastos=[],rate=6.2,db=null,me='mario',canWrite=true,filt='todas',q='',editId=null,undoData=null,toastT=0;
+let gastos=[],shared=[],mine=[],uid=null,budget=0,budSaved=null,rate=6.2,db=null,me='mario',canWrite=true,filt='todas',q='',editId=null,undoData=null,toastT=0;
 const f={tipo:'gasto',catManual:false,moneda:'JPY',pagador:'mario',reparto:'mitad',cat:'comida'};
 
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -340,11 +361,11 @@ function renderList(){
   const days={};for(const g of items)(days[g.fecha]=days[g.fecha]||[]).push(g);
   $('#list').innerHTML=Object.keys(days).map(d=>{const tot=days[d].filter(g=>!isPago(g)).reduce((t,g)=>t+toJPY(g),0);
     return `<div class="day"><h3><span>${esc(fmtDay(d))}</span><span class="num">${tot?yen(tot):''}</span></h3>${days[d].map(g=>{const c=isPago(g)?['pago',g.tipo==='pago'?'Pago para saldar':'Préstamo','#e2412b']:(CAT[g.cat]||CAT.otros);const a=toJPY(g);
-      return `<button type="button" class="row ${isPago(g)?'pago':''}" data-id="${esc(g._id)}"><span class="dot" style="background:${c[2]}"></span><span><div class="t">${esc(g.desc||c[1])}</div><div class="m">${isPago(g)?`${esc(P[g.pagador]||'')} le pasó a ${esc(P[g.reparto]||'')}`:`Pagó ${esc(P[g.pagador]||'?')} · ${esc(repTxt(g))}${g.ciudad?' · '+esc(g.ciudad):''}`}</div></span><span class="r num"><b>${g.moneda==='CLP'?'$'+Math.round(+g.monto||0).toLocaleString('es-CL'):yen(a)}</b><span class="m">${g.moneda==='CLP'?yen(a):clp(a)}</span></span></button>`}).join('')}</div>`}).join('');
+      return `<button type="button" class="row ${isPago(g)?'pago':''}" data-id="${esc(g._id)}"><span class="dot" style="background:${c[2]}"></span><span><div class="t">${esc(g.desc||c[1])}</div><div class="m">${isPago(g)?`${esc(P[g.pagador]||'')} le pasó a ${esc(P[g.reparto]||'')}`:`${g._priv?'<span class="lock">Personal</span>':'Pagó '+esc(P[g.pagador]||'?')+' · '+esc(repTxt(g))}${g.ciudad?' · '+esc(g.ciudad):''}`}</div></span><span class="r num"><b>${g.moneda==='CLP'?'$'+Math.round(+g.monto||0).toLocaleString('es-CL'):yen(a)}</b><span class="m">${g.moneda==='CLP'?yen(a):clp(a)}</span></span></button>`}).join('')}</div>`}).join('');
 }
 function bars(rows,max){return rows.map(r=>`<div class="bar"><span>${esc(r[0])}</span><span class="tr"><span style="width:${max?Math.max(2,r[1]/max*100):0}%;background:${r[2]}"></span></span><span class="num">${yen(r[1])}</span></div>`).join('')}
 function renderSum(){
-  const gs=gastos.filter(g=>!isPago(g));
+  const gs=shared.filter(g=>!isPago(g));
   if(!gs.length){$('#sum').innerHTML='<div class="empty"><b>Sin datos aún</b>Cuando anoten gastos, aquí verán en qué se fue la plata.</div>';return}
   const tot=gs.reduce((t,g)=>t+toJPY(g),0);let cm=0,pm=0,pr=0;
   for(const g of gs){const a=toJPY(g);cm+=a*share(g);if(g.pagador==='mario')pm+=a;else pr+=a}
@@ -356,15 +377,42 @@ function renderSum(){
   <h2>Por ciudad</h2>${bars(byCity,byCity[0]?.[1])}
   <h2>Cada uno</h2>${bars([['Mario pagó',pm,'var(--ai)'],['Romina pagó',pr,'var(--shu)'],['Le tocó a Mario',cm,'#8a95b8'],['Le tocó a Romina',tot-cm,'#f0a093']],Math.max(pm,pr,cm,tot-cm))}`;
 }
-function renderAll(){renderTicket();renderList();renderSum()}
+const pesos=v=>'$'+Math.round(v).toLocaleString('es-CL');
+const myPart=g=>{if(isPago(g))return 0;const a=toJPY(g);if(g._priv)return a;const m=share(g);return a*(me==='mario'?m:1-m)};
+function renderMio(){
+  const a=dnum(ini),b=dnum(fin),n=b-a+1,t=dnum(today());
+  const inTrip=g=>{const d=dnum(String(g.fecha||''));return d>=a&&d<=b};
+  let tot=0,hoy=0,antes=0,fuera=0,comp=0,pers=0;const byCat={};
+  for(const g of gastos){const v=myPart(g)*rate;if(!v)continue;
+    if(!inTrip(g)){fuera+=v;continue}
+    tot+=v;if(g._priv)pers+=v;else comp+=v;byCat[g.cat]=(byCat[g.cat]||0)+v;
+    const d=dnum(g.fecha);if(d===t)hoy+=v;else if(d<t)antes+=v}
+  const B=budget,pct=B?tot/B*100:0;let html='';
+  html+=`<div class="mio-card"><div class="mio-sub">${esc(P[me])}, llevas gastado en Japón</div><div class="mio-big num">${pesos(tot)}</div><div class="mio-sub num">≈ ${yen(tot/rate)}${B?` · de ${pesos(B)} (${Math.round(pct)}%)`:''}</div>`;
+  if(B)html+=`<div class="meter ${pct>100?'over':''}"><span style="width:${Math.min(100,pct)}%"></span></div><div class="mio-sub num">${tot<=B?'Te quedan '+pesos(B-tot):'Te pasaste por '+pesos(tot-B)}</div>`;
+  if(B&&n>0){
+    if(t<a)html+=`<p class="pace">Para el viaje tienes ${pesos(B/n)} por día (${yen(B/n/rate)}) durante ${n} días.</p>`;
+    else if(t>b)html+=`<p class="pace ${tot<=B?'ok':'bad'}">Viaje terminado: ${tot<=B?'quedaste '+pesos(B-tot)+' bajo el presupuesto':'gastaste '+pesos(tot-B)+' sobre el presupuesto'}.</p>`;
+    else{const rest=b-t+1,disp=(B-antes)/rest,queda=disp-hoy,esper=B*(t-a+1)/n,dif=tot-esper;
+      html+=`<div class="mio-grid"><div class="kpi"><small>Disponible hoy</small><b class="num">${pesos(Math.max(0,disp))}</b><small class="num">${yen(Math.max(0,disp)/rate)}</small></div><div class="kpi"><small>Gastado hoy</small><b class="num">${pesos(hoy)}</b><small class="num">${queda>=0?'quedan '+pesos(queda):'pasado por '+pesos(-queda)}</small></div></div>`;
+      html+=`<p class="pace ${dif<=0?'ok':'bad'}">${Math.abs(dif)<1000?'Vas justo según lo planeado.':dif<0?'Vas '+pesos(-dif)+' por debajo de lo planeado a esta altura.':'Vas '+pesos(dif)+' por encima de lo planeado a esta altura.'}</p>`}
+  }else if(!B)html+=`<p class="pace">Define tu presupuesto abajo para ver cuánto puedes gastar por día.</p>`;
+  html+='</div>';
+  if(tot){html+=`<h2>En qué se fue</h2>${barsP([['Mi parte de lo compartido',comp,'var(--ai2)'],['Personal (solo yo)',pers,'var(--sel)']])}`;
+    const cats=CATS.map(c=>[c[1],byCat[c[0]]||0,c[2]]).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]);html+=`<h2>Por categoría</h2>${barsP(cats)}`}
+  if(fuera)html+=`<p class="hint">Fuera de las fechas del viaje: ${pesos(fuera)} (no cuenta en el presupuesto).</p>`;
+  $('#mio').innerHTML=html;
+}
+function barsP(rows){const max=Math.max(...rows.map(x=>x[1]),0);return rows.map(x=>`<div class="bar"><span>${esc(x[0])}</span><span class="tr"><span style="width:${max?Math.max(2,x[1]/max*100):0}%;background:${x[2]}"></span></span><span class="num">${pesos(x[1])}</span></div>`).join('')}
+function renderAll(){renderTicket();renderList();renderSum();renderMio()}
 
-function route(){const v=['gastos','resumen','ajustes'].includes(location.hash.slice(1))?location.hash.slice(1):'gastos';
+function route(){const v=['gastos','mio','resumen','ajustes'].includes(location.hash.slice(1))?location.hash.slice(1):'gastos';
   document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
   document.querySelectorAll('nav.tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
 addEventListener('hashchange',route);
 
 const seg=(id,key)=>{const el=$(id);const paint=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===f[key]));
-  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;f[key]=b.dataset.v;paint();if(key==='reparto')$('#pctBox').hidden=f.reparto!=='custom';if(key==='tipo'||key==='pagador')applyTipo();conv()});return paint};
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;f[key]=b.dataset.v;paint();if(key==='reparto')$('#pctBox').hidden=f.reparto!=='custom';if(key==='tipo'||key==='pagador')applyTipo();privUI();conv()});return paint};
 const paintTipo=seg('#fTipo','tipo'),paintMon=seg('#fMoneda','moneda'),paintPag=seg('#fPag','pagador'),paintRep=seg('#fRep','reparto');
 const paintCat=()=>{$('#fCat').innerHTML=CATS.map(c=>`<button type="button" class="chip" data-c="${c[0]}" aria-pressed="${f.cat===c[0]}"><span class="dot" style="background:${c[2]}"></span>${esc(c[1])}</button>`).join('')};
 $('#fCat').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){f.cat=b.dataset.c;f.catManual=true;paintCat()}});
@@ -373,6 +421,8 @@ function paintQuick(){const cnt={};for(const g of gastos){if(isPago(g)||!g.desc)
   $('#fQuick').innerHTML=list.map(x=>`<button type="button" class="chip" data-d="${esc(x[0])}" data-c="${esc(CAT[x[1]]?x[1]:'otros')}"><span class="dot" style="background:${(CAT[x[1]]||CAT.otros)[2]}"></span>${esc(x[0])}</button>`).join('')}
 $('#fQuick').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;$('#fDesc').value=b.dataset.d;f.cat=b.dataset.c;f.catManual=true;paintCat();if(!amt())$('#fMonto').focus()});
 $('#fDesc').addEventListener('input',e=>{if(f.catManual||f.tipo!=='gasto')return;const v=e.target.value;for(const [c,re] of KW)if(re.test(v)){if(f.cat!==c){f.cat=c;paintCat()}return}});
+function isPriv(){return f.tipo==='gasto'&&f.reparto===f.pagador&&f.pagador===me}
+function privUI(){const bs=$('#fRep').querySelectorAll('button');bs[1].textContent=f.pagador==='mario'&&me==='mario'?'Personal':'Para Mario';bs[2].textContent=f.pagador==='romina'&&me==='romina'?'Personal':'Para Romina';$('#privHint').hidden=!isPriv()}
 function applyTipo(){const mov=f.tipo==='prestamo';
   for(const id of ['#repField','#catField','#cityField','#fQuick'])$(id).hidden=mov;
   $('#fPagLbl').textContent=mov?'¿Quién entrega el dinero?':'Pagó';$('#movTxt').hidden=!mov;
@@ -401,7 +451,7 @@ function openSheet(g){
   $('#fPct').value=g?.pctMario??50;pct();$('#pctBox').hidden=f.reparto!=='custom';
   f.ciudad=g?(g.ciudad||''):(store.get('ciudad')||'Tokio');$('#fCityNew').value='';paintCity();$('#fFecha').value=g?.fecha||today();
   const other=!!g&&g.fecha!==today();$('#fFecha').hidden=!other;$('#whenBox').hidden=other;paintWhen();
-  paintTipo();paintMon();paintPag();paintRep();paintCat();paintQuick();applyTipo();conv();
+  paintTipo();paintMon();paintPag();paintRep();paintCat();paintQuick();applyTipo();privUI();conv();
   $('#fDel').hidden=!g;$('#fDel').textContent='Eliminar';$('#fDel').dataset.arm='';
   $('#sheet').classList.add('on');if(!g)setTimeout(()=>$('#fMonto').focus(),60);
 }
@@ -428,22 +478,28 @@ $('#form').addEventListener('submit',async e=>{
   const data=mov?{tipo:old?.tipo==='pago'?'pago':'prestamo',desc,monto,moneda:f.moneda,pagador:f.pagador,reparto:to,pctMario:to==='mario'?100:0,cat:'pago',ciudad:'',fecha:$('#fFecha').value||today(),creado:old?.creado||Date.now()}
     :{tipo:'gasto',desc,monto,moneda:f.moneda,pagador:f.pagador,reparto:f.reparto,pctMario:+$('#fPct').value,cat:f.cat,ciudad:normCity($('#fCityNew').value)||f.ciudad||'',fecha:$('#fFecha').value||today(),creado:old?.creado||Date.now()};
   store.set('pagador',f.pagador);if(!mov)store.set('ciudad',data.ciudad);
-  const ref=editId?db.collection('gastos').doc(editId):db.collection('gastos').doc();
+  const priv=isPriv(),col=colFor(priv);
+  if(old&&!!old._priv!==priv)colFor(!!old._priv).doc(editId).delete().catch(fail);
+  const ref=editId?col.doc(editId):col.doc();
   ref.set(data).catch(fail);closeSheet();toast(wasEdit?'Cambios guardados ✓':(mov?'Préstamo anotado ✓':'Gasto guardado ✓'),false);
 });
 $('#fDel').addEventListener('click',async()=>{
   const b=$('#fDel');if(!b.dataset.arm){b.dataset.arm='1';b.textContent='¿Seguro? Toca otra vez';return}
   const g=gastos.find(x=>x._id===editId);if(!g)return;const {_id,...rest}=g;
-  db.collection('gastos').doc(_id).delete().catch(fail);undoData={id:_id,data:rest};closeSheet();toast('Gasto eliminado')
+  const {_priv,...clean}=rest;colFor(!!_priv).doc(_id).delete().catch(fail);undoData={id:_id,data:clean,priv:!!_priv};closeSheet();toast('Gasto eliminado')
 });
 function toast(t,undo=true){if(!undo)undoData=null;$('#undo').hidden=!undo;$('#toastTxt').textContent=t;$('#toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>{$('#toast').classList.remove('on');undoData=null},undo?7000:2200)}
-$('#undo').onclick=async()=>{if(!undoData)return;const u=undoData;undoData=null;$('#toast').classList.remove('on');db.collection('gastos').doc(u.id).set(u.data).catch(fail)};
+$('#undo').onclick=async()=>{if(!undoData)return;const u=undoData;undoData=null;$('#toast').classList.remove('on');colFor(u.priv).doc(u.id).set(u.data).catch(fail)};
+function colFor(priv){return priv&&uid?db.collection('personal').doc(uid).collection('gastos'):db.collection('gastos')}
 
 $('#settleBtn').onclick=()=>$('#confirm').classList.add('on');
 $('#confirmNo').onclick=()=>$('#confirm').classList.remove('on');
 $('#confirmYes').onclick=async()=>{const b=balance(),a=Math.round(Math.abs(b));if(a<1||!db)return;const deb=b>0?'romina':'mario',cred=b>0?'mario':'romina';
   db.collection('gastos').doc().set({tipo:'pago',desc:'Pago para saldar',monto:a,moneda:'JPY',pagador:deb,reparto:cred,pctMario:cred==='mario'?100:0,cat:'pago',ciudad:'',fecha:today(),creado:Date.now()}).catch(fail);$('#confirm').classList.remove('on')};
 
+function budConv(){const v=+digits($('#bud').value)||0;$('#budConv').textContent=v?'≈ '+yen(v/rate)+' en total':'\u00a0'}
+$('#bud').addEventListener('input',e=>{e.target.value=fmtIn(e.target.value);budConv()});
+$('#budSave').onclick=()=>{const v=+digits($('#bud').value)||0;if(!db||!uid||v===budSaved)return;budget=v;budSaved=v;renderMio();db.doc('personal/'+uid).set({presupuestoCLP:v}).catch(()=>{$('#status').textContent='No se pudo guardar el presupuesto. Revisa las reglas de Firestore.'});toast('Presupuesto guardado ✓',false)};
 let rateSaved=null;
 $('#rate').addEventListener('change',async e=>{const v=Math.round((+e.target.value)*1000)/1000;if(!(v>0)||v===rateSaved||!db)return;rate=v;renderAll();
   saveCfg()});
@@ -460,7 +516,10 @@ function start(){
   if(started)return;started=true;
   $('#fab').disabled=false;
   let timer=setTimeout(()=>{$('#status').textContent='Sin conexión por ahora. Puedes anotar igual: se sube solo cuando vuelva la señal.'},10000);
-  db.collection('gastos').onSnapshot({includeMetadataChanges:true},s=>{gastos=s.docs.map(d=>({...d.data(),_id:d.id}));if(!s.metadata.fromCache){clearTimeout(timer);if($('#status').textContent.startsWith('Sin conexión'))$('#status').textContent=''}renderAll();checkImport()},
+  const merge=()=>{gastos=shared.concat(mine)};
+  if(uid){db.collection('personal').doc(uid).collection('gastos').onSnapshot(s=>{mine=s.docs.map(d=>({...d.data(),_id:d.id,_priv:true}));merge();renderAll()},e=>{$('#status').textContent='No se pudieron cargar tus gastos personales. Revisa las reglas de Firestore.'});
+    db.doc('personal/'+uid).onSnapshot(s=>{const v=s.exists?+s.data().presupuestoCLP:0;budget=v>0?v:0;budSaved=budget;if(document.activeElement!==$('#bud'))$('#bud').value=budget?fmtIn(budget):'';budConv();renderMio()},()=>{})}
+  db.collection('gastos').onSnapshot({includeMetadataChanges:true},s=>{shared=s.docs.map(d=>({...d.data(),_id:d.id}));merge();if(!s.metadata.fromCache){clearTimeout(timer);if($('#status').textContent.startsWith('Sin conexión'))$('#status').textContent=''}renderAll();checkImport()},
     e=>{clearTimeout(timer);fail(e)});
   db.doc('config/viaje').onSnapshot(s=>{if(!s.exists)return;const d=s.data(),v=+d.clpPorYen;if(v>0){rate=v;rateSaved=v;if(document.activeElement!==$('#rate'))$('#rate').value=v}
     if(/^\d{4}-\d\d-\d\d$/.test(d.inicio||'')&&/^\d{4}-\d\d-\d\d$/.test(d.fin||'')){ini=d.inicio;fin=d.fin;$('#dIni').value=ini;$('#dFin').value=fin}renderAll()},()=>{});
@@ -483,7 +542,7 @@ if(!window.firebase||!CFG.firebase||!CFG.firebase.apiKey||/PEGA/.test(CFG.fireba
   firebase.auth().onAuthStateChanged(u=>{
     if(!u){$('#login').hidden=false;$('#loginForm').hidden=false;$('#whoForm').hidden=true;$('#tkLabel').textContent='Inicia sesión';return}
     const em=(u.email||'').toLowerCase(),key='yo:'+u.uid;
-    const go=()=>{me=store.get(key)==='romina'?'romina':'mario';$('#login').hidden=true;$('#whoami').textContent=`Conectado como ${P[me]} (${em}).`;db=fdb;start()};
+    const go=()=>{uid=u.uid;me=store.get(key)==='romina'?'romina':'mario';$('#login').hidden=true;$('#whoami').textContent=`Conectado como ${P[me]} (${em}).`;db=fdb;start()};
     if(store.get(key))return go();
     $('#login').hidden=false;$('#loginForm').hidden=true;$('#whoForm').hidden=false;
     $('#whoForm').onclick=e=>{const b=e.target.closest('[data-yo]');if(!b)return;store.set(key,b.dataset.yo);go()};
