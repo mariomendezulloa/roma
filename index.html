@@ -522,7 +522,7 @@ $('#rate').value=rate;
 renderFilters();route();renderAll();
 
 // Pestaña Itinerario: lee la planilla "Japón 2026" (Apps Script) y el clima. La URL y el token se guardan en config/viaje para los dos.
-const itn=window.mountItinerario?mountItinerario($('#itin'),{saveConfig:c=>{if(db)db.doc('config/viaje').set({itinUrl:c.url,itinToken:c.token},{merge:true}).catch(fail)}}):null;
+const itn=window.mountItinerario?mountItinerario($('#itin'),{sheetUrl:'https://docs.google.com/spreadsheets/d/1So5ms12fupGuQyrx4qijpSPKN4iYz2HxS15UxaUnjk8/edit',saveConfig:c=>{if(db)db.doc('config/viaje').set({itinUrl:c.url,itinToken:c.token},{merge:true}).catch(fail)}}):null;
 
 const CFG=window.ROMA_CONFIG||{};
 let started=false;

@@ -15,6 +15,9 @@
 .itn a.itn-btn.ghost { color: var(--itn-accent); }
 
 .itn-top { display: flex; align-items: center; justify-content: space-between; padding: 12px 0 2px; }
+.itn-tools { display: flex; align-items: center; gap: 8px; }
+.itn a.itn-sheet { font-size: 13px; font-weight: 600; text-decoration: none; color: var(--itn-ink); border: 1px solid var(--itn-line);
+  background: var(--itn-card); border-radius: 999px; padding: 0 12px; min-height: 36px; line-height: 34px; white-space: nowrap; }
 .itn-clock { font-size: 13px; color: var(--itn-muted); font-variant-numeric: tabular-nums; }
 .itn-ref { border: 1px solid var(--itn-line); background: var(--itn-card); color: var(--itn-ink); width: 44px; height: 44px; border-radius: 22px; font-size: 18px; }
 

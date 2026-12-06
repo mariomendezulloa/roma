@@ -353,7 +353,10 @@
       root.innerHTML =
         '<div class="itn-top">' +
           '<div class="itn-clock">🇯🇵 ' + jp.time + ' · 🇨🇱 ' + cl.time + '</div>' +
-          '<button class="itn-ref" title="Actualizar">' + (state.busy ? '⏳' : '↻') + '</button>' +
+          '<div class="itn-tools">' +
+            (opts.sheetUrl ? '<a class="itn-sheet" href="' + esc(opts.sheetUrl) + '">📄 Planilla</a>' : '') +
+            '<button class="itn-ref" title="Actualizar">' + (state.busy ? '⏳' : '↻') + '</button>' +
+          '</div>' +
         '</div>' +
         '<div class="itn-days">' + chips + '</div>' +
         '<div class="itn-head"><h2>' + esc(day.weekday) + ' ' + esc(day.day) + ' de diciembre' + (day.train ? ' 🚄' : '') + '</h2>' +
@@ -373,6 +376,19 @@
       var dayBtn = t.closest('.itn-day');
       if (dayBtn) { state.sel = +dayBtn.getAttribute('data-i'); draw(); root.scrollTop = 0; return; }
       if (t.closest('.itn-ref')) { refresh(true); return; }
+      if (t.closest('.itn-sheet')) {
+        // Abre la planilla en la app Google Drive; si no está instalada, en el navegador.
+        ev.preventDefault();
+        var url = opts.sheetUrl, salio = false;
+        var oculto = function () { if (document.visibilityState === 'hidden') salio = true; };
+        document.addEventListener('visibilitychange', oculto);
+        location.href = 'googledrive://' + url;
+        setTimeout(function () {
+          document.removeEventListener('visibilitychange', oculto);
+          if (!salio) global.open(url, '_blank');
+        }, 1500);
+        return;
+      }
       if (t.closest('.itn-cfg')) { ev.preventDefault(); drawSetup(); return; }
       var tg = t.closest('.itn-tg') || (t.closest('.itn-title') && t.closest('.itn-item'));
       if (tg) {
