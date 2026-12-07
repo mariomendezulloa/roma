@@ -146,7 +146,9 @@ h2{font-size:22px;margin:22px 0 10px;line-height:1.1}
 .quick::-webkit-scrollbar{display:none}
 .quick .chip{min-height:40px}
 /* Fecha: Hoy / Ayer de un toque; "Otro día" abre el calendario (el input transparente va encima del botón). */
-.when-o{position:relative;flex:1.3;display:flex}.when-o button{flex:1;white-space:nowrap}
+#fWhen button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:50px;gap:1px}
+#fWhen button b{font-weight:inherit;font-size:15px}#fWhen button small{font-size:12px;font-weight:500;opacity:.8}
+.when-o{position:relative;flex:1;display:flex}.when-o button{flex:1;white-space:nowrap}
 .when-o input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;margin:0;-webkit-appearance:none;appearance:none;cursor:pointer}
 .movtxt{font-size:15px;background:var(--soft);border-radius:10px;padding:10px 12px;margin:0}
 .movtxt b{color:var(--ink)}
@@ -445,7 +447,11 @@ function applyTipo(){const mov=f.tipo==='prestamo';
 const ayer=()=>{const d=new Date();d.setDate(d.getDate()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function paintWhen(){if(!$('#fFecha').value)$('#fFecha').value=today();const v=$('#fFecha').value,w=v===today()?'hoy':v===ayer()?'ayer':'otro';
   $('#fWhen').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w===w));
-  const d=new Date(v+'T12:00:00Z');$('#whenOtro').textContent=w==='otro'&&!isNaN(d)?d.toLocaleDateString('es-CL',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}):'Otro día'}
+  const fd=(x,o)=>{const d=new Date(x+'T12:00:00Z');return isNaN(d)?x:d.toLocaleDateString('es-CL',{...o,timeZone:'UTC'}).replace(',','')};
+  const lab=(t,sub)=>`<b>${t}</b><small>${sub}</small>`;
+  $('#fWhen [data-w=hoy]').innerHTML=lab('Hoy',fd(today(),{weekday:'short',day:'numeric'}));
+  $('#fWhen [data-w=ayer]').innerHTML=lab('Ayer',fd(ayer(),{weekday:'short',day:'numeric'}));
+  $('#whenOtro').innerHTML=w==='otro'?lab(fd(v,{weekday:'short',day:'numeric'}),fd(v,{month:'short'}).replace('.','')):lab('Otro día','calendario')}
 $('#fWhen').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b||b.dataset.w==='otro')return;$('#fFecha').value=b.dataset.w==='ayer'?ayer():today();paintWhen()});
 $('#fFecha').addEventListener('click',e=>{try{e.target.showPicker()}catch(_){}});
 $('#fFecha').addEventListener('change',paintWhen);
