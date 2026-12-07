@@ -179,7 +179,7 @@ body[data-v=itinerario] header{padding-bottom:14px}
 <body>
 <header>
   <div class="wrap">
-    <div class="top"><h1>RoMa Viajes</h1><span class="sub">Japón · dic 2026</span></div>
+    <div class="top"><h1>RoMa Viajes</h1><span class="sub">Japón · dic 2026 · <span id="appV"></span></span></div>
     <div class="ticket">
       <div class="tk-main">
         <div class="stamp jp" aria-hidden="true">精算</div>
@@ -241,6 +241,8 @@ body[data-v=itinerario] header{padding-bottom:14px}
       <p>En Safari: Compartir → Agregar a pantalla de inicio. Queda como una app más, a pantalla completa. Si no hay señal, lo que anoten se guarda en el teléfono y se sube solo al volver la conexión.</p>
       <p>Cada uno anota lo que paga. El saldo se actualiza solo en ambos teléfonos. “Mitad” divide 50/50; “Para Mario” o “Para Romina” es cuando uno paga algo que es 100% del otro.</p>
     </div>
+    <h2>Versión</h2>
+    <div class="prose"><p id="appVTxt"></p></div>
     <h2>Cuenta</h2>
     <div class="prose"><p id="whoami"></p></div>
     <button class="btn ghost" type="button" id="logout" style="color:var(--ink)">Cerrar sesión</button>
@@ -310,6 +312,10 @@ body[data-v=itinerario] header{padding-bottom:14px}
 <script>
 {
 const $=s=>document.querySelector(s);
+// VERSIÓN: subirla en cada arreglo (y la misma en CACHE de sw.js) para saber si el teléfono tiene la última.
+const APP_V=18,APP_FECHA='7 dic 2026';
+$('#appV').textContent='v'+APP_V;
+$('#appVTxt').textContent=`Versión ${APP_V} · ${APP_FECHA}. Si no coincide con la última que te avisé, cierra la app por completo y vuelve a abrirla.`;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CATS=[['comida','Comida','#e2412b'],['transporte','Transporte','#2f5bd3'],['alojamiento','Alojamiento','#7a4bc2'],['entradas','Entradas y tours','#1f9d8a'],['compras','Compras','#d48a00'],['otros','Otros','#6b7280']];
 const CAT=Object.fromEntries(CATS.map(c=>[c[0],c]));
