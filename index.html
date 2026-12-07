@@ -145,8 +145,9 @@ h2{font-size:22px;margin:22px 0 10px;line-height:1.1}
 .quick{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:10px -16px 0;padding:0 16px 2px}
 .quick::-webkit-scrollbar{display:none}
 .quick .chip{min-height:40px}
-.when{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;background:var(--soft);border-radius:10px;padding:0 6px 0 12px;font-weight:600}
-.when button{min-height:40px;border:0;background:none;color:var(--sel);font-weight:700;padding:0 10px}
+/* Fecha: Hoy / Ayer de un toque; "Otro día" abre el calendario (el input transparente va encima del botón). */
+.when-o{position:relative;flex:1.3;display:flex}.when-o button{flex:1;white-space:nowrap}
+.when-o input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;margin:0;-webkit-appearance:none;appearance:none;cursor:pointer}
 .movtxt{font-size:15px;background:var(--soft);border-radius:10px;padding:10px 12px;margin:0}
 .movtxt b{color:var(--ink)}
 .actions .btn{flex:1;min-height:52px;font-size:17px}
@@ -267,8 +268,8 @@ body[data-v=itinerario] header{padding-bottom:14px}
     <div class="field" id="catField"><span class="lbl">Categoría</span><div class="chips" id="fCat" style="flex-wrap:wrap;overflow:visible"></div></div>
     <div class="field" id="cityField"><span class="lbl">Ciudad</span><div class="chips" id="fCity" style="flex-wrap:wrap;overflow:visible"></div>
       <input class="inp" id="fCityNew" maxlength="40" placeholder="Otra ciudad: Kioto, Osaka, Hakone…" aria-label="Otra ciudad" style="margin-top:6px"></div>
-    <div class="field"><span class="lbl">Fecha</span><div class="when" id="whenBox"><span id="whenTxt">Hoy</span><button type="button" id="whenBtn">Cambiar</button></div>
-      <input class="inp" id="fFecha" type="date" aria-label="Fecha" hidden></div>
+    <div class="field"><span class="lbl">Fecha</span><div class="seg" id="fWhen"><button type="button" data-w="hoy">Hoy</button><button type="button" data-w="ayer">Ayer</button>
+      <span class="when-o"><button type="button" data-w="otro" id="whenOtro" tabindex="-1">Otro día</button><input id="fFecha" type="date" aria-label="Elegir otro día"></span></div></div>
     <p class="note" id="fErr"></p>
     <div class="actions"><button class="btn del" type="button" id="fDel" hidden>Eliminar</button><button class="btn shu" type="submit" id="fSave">Guardar</button></div>
   </form>
@@ -441,8 +442,12 @@ function applyTipo(){const mov=f.tipo==='prestamo';
   $('#movTxt').innerHTML=`<b>${P[f.pagador]}</b> le pasa dinero a <b>${P[o]}</b>. Si es un préstamo, ${P[o]} queda debiéndolo; si es una devolución, se descuenta de lo que ${P[f.pagador]} debía.`;
   $('#fDesc').placeholder=mov?'Préstamo para el tren':'Ramen en Shibuya';
   if(!editId)$('#shTitle').textContent=mov?'Préstamo o devolución':'Nuevo gasto'}
-function paintWhen(){const v=$('#fFecha').value||today();const t=today();const d=new Date(v+'T12:00:00Z');const sh=isNaN(d)?v:d.toLocaleDateString('es-CL',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});$('#whenTxt').textContent=(v===t?'Hoy · ':'')+sh}
-$('#whenBtn').onclick=()=>{$('#fFecha').hidden=false;$('#whenBox').hidden=true;try{$('#fFecha').showPicker()}catch(e){$('#fFecha').focus()}};
+const ayer=()=>{const d=new Date();d.setDate(d.getDate()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function paintWhen(){if(!$('#fFecha').value)$('#fFecha').value=today();const v=$('#fFecha').value,w=v===today()?'hoy':v===ayer()?'ayer':'otro';
+  $('#fWhen').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w===w));
+  const d=new Date(v+'T12:00:00Z');$('#whenOtro').textContent=w==='otro'&&!isNaN(d)?d.toLocaleDateString('es-CL',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}):'Otro día'}
+$('#fWhen').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b||b.dataset.w==='otro')return;$('#fFecha').value=b.dataset.w==='ayer'?ayer():today();paintWhen()});
+$('#fFecha').addEventListener('click',e=>{try{e.target.showPicker()}catch(_){}});
 $('#fFecha').addEventListener('change',paintWhen);
 const paintCity=()=>{const cs=cityRoute();if(f.ciudad&&!cs.includes(f.ciudad))cs.push(f.ciudad);$('#fCity').innerHTML=cs.map(c=>`<button type="button" class="chip" data-city="${esc(c)}" aria-pressed="${f.ciudad===c}">${esc(c)}</button>`).join('')};
 $('#fCity').addEventListener('click',e=>{const b=e.target.closest('[data-city]');if(b){f.ciudad=b.dataset.city;$('#fCityNew').value='';paintCity()}});
@@ -460,8 +465,7 @@ function openSheet(g){
   f.tipo=g&&isPago(g)?'prestamo':'gasto';f.catManual=!!g;$('#fTipo').hidden=!!g;
   f.moneda=g?.moneda||'JPY';f.pagador=g?.pagador||store.get('pagador')||me;f.reparto=g?.reparto||'mitad';f.cat=g?.cat&&CAT[g.cat]?g.cat:'comida';
   $('#fPct').value=g?.pctMario??50;pct();$('#pctBox').hidden=f.reparto!=='custom';
-  f.ciudad=g?(g.ciudad||''):(store.get('ciudad')||'Tokio');$('#fCityNew').value='';paintCity();$('#fFecha').value=g?.fecha||today();
-  const other=!!g&&g.fecha!==today();$('#fFecha').hidden=!other;$('#whenBox').hidden=other;paintWhen();
+  f.ciudad=g?(g.ciudad||''):(store.get('ciudad')||'Tokio');$('#fCityNew').value='';paintCity();$('#fFecha').value=g?.fecha||today();paintWhen();
   paintTipo();paintMon();paintPag();paintRep();paintCat();paintQuick();applyTipo();privUI();conv();
   $('#fDel').hidden=!g;$('#fDel').textContent='Eliminar';$('#fDel').dataset.arm='';
   $('#sheet').classList.add('on');if(!g)setTimeout(()=>$('#fMonto').focus(),60);
