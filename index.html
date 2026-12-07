@@ -95,6 +95,9 @@ main{padding:16px 0 0}
 .row .r{text-align:right}
 .row .r b{display:block;font-weight:700}
 .row.pago .t{color:var(--shu)}
+.row.ret .t{color:#0f8b6c}
+.cash{background:var(--soft);border-radius:14px;padding:14px 16px;margin-top:12px}
+.cash b.big{display:block;font:900 30px "Zen Kaku Gothic New",Inter,sans-serif;line-height:1.1;margin:2px 0}
 .empty{text-align:center;color:var(--mute);padding:48px 12px}
 .empty b{display:block;font:900 22px "Zen Kaku Gothic New";color:var(--ink);margin-bottom:6px}
 .dock{position:sticky;bottom:0;z-index:8;margin-top:24px;background:var(--bg);border-top:1px solid var(--line);padding:10px max(16px,calc(50vw - 304px)) calc(10px + env(safe-area-inset-bottom))}
@@ -255,7 +258,8 @@ body[data-v=itinerario] header{padding-bottom:14px}
   <form class="pn" id="form" autocomplete="off">
     <div class="grab"></div>
     <div class="sh-top"><h2 id="shTitle">Nuevo gasto</h2><button class="x" type="button" id="shX" aria-label="Cerrar">×</button></div>
-    <div class="seg" id="fTipo" style="margin-top:6px"><button type="button" data-v="gasto">Gasto</button><button type="button" data-v="prestamo">Préstamo / devolución</button></div>
+    <div class="seg" id="fTipo" style="margin-top:6px"><button type="button" data-v="gasto">Gasto</button><button type="button" data-v="prestamo">Préstamo / devolución</button><button type="button" data-v="retiro">Retiro de efectivo</button></div>
+    <p class="movtxt" id="retTxt" style="margin-top:10px" hidden>Plata que sacaste del cajero (o yenes que trajiste). <b>No suma como gasto</b>: solo sirve para saber cuánto efectivo te queda. Solo lo ves tú.</p>
     <div class="field"><span class="lbl">Fecha</span><div class="seg" id="fWhen"><button type="button" data-w="hoy">Hoy</button><button type="button" data-w="ayer">Ayer</button>
       <span class="when-o"><button type="button" data-w="otro" id="whenOtro" tabindex="-1">Otro día</button><input id="fFecha" type="date" aria-label="Elegir otro día"></span></div></div>
     <div class="field"><label for="fMonto">Monto</label>
@@ -266,6 +270,7 @@ body[data-v=itinerario] header{padding-bottom:14px}
     <div class="field"><label for="fDesc">Descripción <span style="font-weight:400;color:var(--mute)">(opcional)</span></label><input class="inp" id="fDesc" maxlength="80" placeholder="Ramen en Shibuya" enterkeyhint="done"></div>
     <div class="field"><span class="lbl" id="fPagLbl">Pagó</span><div class="seg" id="fPag"><button type="button" data-v="mario">Mario</button><button type="button" data-v="romina">Romina</button></div></div>
     <p class="movtxt" id="movTxt" hidden></p>
+    <div class="field" id="medioField"><span class="lbl">Pagado con</span><div class="seg" id="fMedio"><button type="button" data-v="tarjeta">💳 Tarjeta</button><button type="button" data-v="efectivo">💴 Efectivo</button></div></div>
     <div class="field" id="repField"><span class="lbl">¿Para quién?</span><div class="seg" id="fRep"><button type="button" data-v="mitad">Mitad</button><button type="button" data-v="mario">Para Mario</button><button type="button" data-v="romina">Para Romina</button><button type="button" data-v="custom">%</button></div>
       <p class="privhint" id="privHint" hidden>Personal: solo lo ves tú y no cambia el saldo entre ustedes.</p>
       <div id="pctBox" hidden style="margin-top:8px"><label class="lbl" for="fPct">Parte de Mario: <span id="pctOut">50</span>% · Romina <span id="pctOut2">50</span>%</label><input id="fPct" type="range" min="0" max="100" step="5" value="50" style="width:100%;min-height:44px"></div></div>
@@ -310,13 +315,13 @@ const CATS=[['comida','Comida','#e2412b'],['transporte','Transporte','#2f5bd3'],
 const CAT=Object.fromEntries(CATS.map(c=>[c[0],c]));
 const PLAN=['Tokio','Kanazawa','Fukuoka','Nagasaki'];
 const normCity=s=>{s=String(s||'').trim().replace(/\s+/g,' ');if(!s)return '';const hit=allCities().find(c=>c.toLowerCase()===s.toLowerCase());return hit||s.charAt(0).toUpperCase()+s.slice(1)};
-function cityRoute(){const first={};for(const g of gastos){if(isPago(g)||!g.ciudad)continue;const k=g.ciudad;if(!first[k]||String(g.fecha)<first[k])first[k]=String(g.fecha)}
+function cityRoute(){const first={};for(const g of gastos){if(noGasto(g)||!g.ciudad)continue;const k=g.ciudad;if(!first[k]||String(g.fecha)<first[k])first[k]=String(g.fecha)}
   const used=Object.keys(first).sort((a,b)=>first[a].localeCompare(first[b])||PLAN.indexOf(a)-PLAN.indexOf(b));
   return [...used,...PLAN.filter(c=>!first[c])]}
 function allCities(){const s=new Set(PLAN);for(const g of gastos)if(g.ciudad)s.add(g.ciudad);return [...s]}
 const P={mario:'Mario',romina:'Romina'};
 let gastos=[],shared=[],mine=[],uid=null,budget=0,budSaved=null,rate=6.2,db=null,me='mario',canWrite=true,filt='todas',q='',editId=null,undoData=null,toastT=0;
-const f={tipo:'gasto',catManual:false,moneda:'JPY',pagador:'mario',reparto:'mitad',cat:'comida'};
+const f={tipo:'gasto',medio:'tarjeta',catManual:false,moneda:'JPY',pagador:'mario',reparto:'mitad',cat:'comida'};
 
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -326,12 +331,14 @@ const yen=n=>'¥'+Math.round(n).toLocaleString('es-CL');
 const clp=n=>'$'+Math.round(n*rate).toLocaleString('es-CL');
 const fmtDay=s=>{const d=new Date(s+'T12:00:00Z');return isNaN(d)?s:d.toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'})};
 const isPago=g=>g.tipo==='pago'||g.tipo==='prestamo';
+const isRet=g=>g.tipo==='retiro';           // retiro de efectivo: no es gasto
+const noGasto=g=>isPago(g)||isRet(g);
 const KW=[['transporte',/tren|metro|suica|pasmo|shinkansen|bus|taxi|jr\b|pase|subte|ferry|bici/i],['comida',/comida|ramen|sushi|caf[eé]|konbini|7-?eleven|lawson|family ?mart|almuerzo|cena|desayuno|izakaya|udon|soba|yakitori|bento|cerveza|t[eé]|helado|okonomiyaki|takoyaki|restaurant/i],['alojamiento',/hotel|ryokan|hostal|airbnb|alojamiento|capsula|cápsula/i],['entradas',/templo|santuario|museo|entrada|tour|castillo|onsen|teamlab|parque|jard[ií]n|mirador|tower|torre/i],['compras',/souvenir|recuerdo|regalo|ropa|don quijote|donki|uniqlo|daiso|tienda|compra/i]];
 const SEED=[['Konbini','comida'],['Metro','transporte'],['Ramen','comida'],['Café','comida'],['Templo','entradas'],['Souvenirs','compras']];
 const digits=s=>String(s).replace(/[^0-9]/g,'');
 const fmtIn=s=>{const d=digits(s);return d?(+d).toLocaleString('es-CL'):''};
 const amt=()=>+digits($('#fMonto').value)||0;
-function balance(){let b=0;for(const g of gastos){const a=toJPY(g),m=share(g);if(g.pagador==='mario')b+=a*(1-m);else b-=a*m}return b}
+function balance(){let b=0;for(const g of gastos){if(isRet(g))continue;const a=toJPY(g),m=share(g);if(g.pagador==='mario')b+=a*(1-m);else b-=a*m}return b}
 const repTxt=g=>g.reparto==='mario'?'para Mario':g.reparto==='romina'?'para Romina':g.reparto==='custom'?`Mario ${Math.round(share(g)*100)}% · Romina ${100-Math.round(share(g)*100)}%`:'mitad y mitad';
 
 function renderTicket(){
@@ -359,19 +366,19 @@ $('#cvIn').addEventListener('input',renderStub);
 $('#cvSwap').onclick=()=>{const v=+$('#cvIn').value||0;const out=cvDir==='JPY'?Math.round(v*rate):Math.round(v/rate);cvDir=cvDir==='JPY'?'CLP':'JPY';$('#cvIn').value=v?out:'';renderStub()};
 $('#ref').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b){$('#cvIn').value=b.dataset.x;renderStub()}});
 function renderFilters(){
-  $('#filters').innerHTML=[['todas','Todas',''],...CATS,['pago','Préstamos y pagos','#e2412b']].map(c=>`<button type="button" class="chip" data-f="${c[0]}" aria-pressed="${filt===c[0]}">${c[2]?`<span class="dot" style="background:${c[2]}"></span>`:''}${esc(c[1])}</button>`).join('');
+  $('#filters').innerHTML=[['todas','Todas',''],...CATS,['pago','Préstamos y pagos','#e2412b'],['retiro','Retiros','#0f8b6c']].map(c=>`<button type="button" class="chip" data-f="${c[0]}" aria-pressed="${filt===c[0]}">${c[2]?`<span class="dot" style="background:${c[2]}"></span>`:''}${esc(c[1])}</button>`).join('');
 }
 function renderList(){
   const s=q.trim().toLowerCase();
-  const items=gastos.filter(g=>(filt==='todas'||(filt==='pago'?isPago(g):(!isPago(g)&&g.cat===filt)))&&(!s||String(g.desc||'').toLowerCase().includes(s)||String(g.ciudad||'').toLowerCase().includes(s)))
+  const items=gastos.filter(g=>(filt==='todas'||(filt==='pago'?isPago(g):filt==='retiro'?isRet(g):(!noGasto(g)&&g.cat===filt)))&&(!s||String(g.desc||'').toLowerCase().includes(s)||String(g.ciudad||'').toLowerCase().includes(s)))
     .sort((a,b)=>(String(b.fecha).localeCompare(String(a.fecha))||(b.creado||0)-(a.creado||0))*(asc?-1:1));
   $('#sortBtn').textContent=asc?'Más antiguos primero ⇅':'Más recientes primero ⇅';
   $('#cnt').textContent=items.length?items.length+(items.length===1?' movimiento':' movimientos'):'';
   if(!items.length){$('#list').innerHTML=gastos.length?`<div class="empty"><b>Nada por aquí</b>Prueba otra búsqueda o categoría.</div>`:`<div class="empty"><b>Primer gasto, primer ramen</b>Toca “+ Anotar gasto” para anotar lo que pagaron. El saldo aparece arriba en los dos iPhone.</div>`;return}
   const days={};for(const g of items)(days[g.fecha]=days[g.fecha]||[]).push(g);
-  $('#list').innerHTML=Object.keys(days).map(d=>{const tot=days[d].filter(g=>!isPago(g)).reduce((t,g)=>t+toJPY(g),0);
-    return `<div class="day"><h3><span>${esc(fmtDay(d))}</span><span class="num">${tot?yen(tot):''}</span></h3>${days[d].map(g=>{const c=isPago(g)?['pago',g.tipo==='pago'?'Pago para saldar':'Préstamo','#e2412b']:(CAT[g.cat]||CAT.otros);const a=toJPY(g);
-      return `<button type="button" class="row ${isPago(g)?'pago':''}" data-id="${esc(g._id)}"><span class="dot" style="background:${c[2]}"></span><span><div class="t">${esc(g.desc||c[1])}</div><div class="m">${isPago(g)?`${esc(P[g.pagador]||'')} le pasó a ${esc(P[g.reparto]||'')}`:`${g._priv?'<span class="lock">Personal</span>':'Pagó '+esc(P[g.pagador]||'?')+' · '+esc(repTxt(g))}${g.ciudad?' · '+esc(g.ciudad):''}`}</div></span><span class="r num"><b>${g.moneda==='CLP'?'$'+Math.round(+g.monto||0).toLocaleString('es-CL'):yen(a)}</b><span class="m">${g.moneda==='CLP'?yen(a):clp(a)}</span></span></button>`}).join('')}</div>`}).join('');
+  $('#list').innerHTML=Object.keys(days).map(d=>{const tot=days[d].filter(g=>!noGasto(g)).reduce((t,g)=>t+toJPY(g),0);
+    return `<div class="day"><h3><span>${esc(fmtDay(d))}</span><span class="num">${tot?yen(tot):''}</span></h3>${days[d].map(g=>{const c=isPago(g)?['pago',g.tipo==='pago'?'Pago para saldar':'Préstamo','#e2412b']:isRet(g)?['retiro','Retiro de efectivo','#0f8b6c']:(CAT[g.cat]||CAT.otros);const a=toJPY(g);
+      return `<button type="button" class="row ${isPago(g)?'pago':''}${isRet(g)?' ret':''}" data-id="${esc(g._id)}"><span class="dot" style="background:${c[2]}"></span><span><div class="t">${esc(g.desc||c[1])}</div><div class="m">${isPago(g)?`${esc(P[g.pagador]||'')} le pasó a ${esc(P[g.reparto]||'')}`:isRet(g)?'<span class="lock">Personal</span>🏧 No suma como gasto':(g._priv?'<span class="lock">Personal</span>':'')+[g._priv?'':'Pagó '+esc(P[g.pagador]||'?')+' · '+esc(repTxt(g)),g.medio==='efectivo'?'💴 Efectivo':'',g.ciudad?esc(g.ciudad):''].filter(Boolean).join(' · ')}</div></span><span class="r num"><b>${g.moneda==='CLP'?'$'+Math.round(+g.monto||0).toLocaleString('es-CL'):yen(a)}</b><span class="m">${g.moneda==='CLP'?yen(a):clp(a)}</span></span></button>`}).join('')}</div>`}).join('');
 }
 function bars(rows,max){return rows.map(r=>`<div class="bar"><span>${esc(r[0])}</span><span class="tr"><span style="width:${max?Math.max(2,r[1]/max*100):0}%;background:${r[2]}"></span></span><span class="num">${yen(r[1])}</span></div>`).join('')}
 function renderSum(){
@@ -388,7 +395,7 @@ function renderSum(){
   <h2>Cada uno</h2>${bars([['Mario pagó',pm,'var(--ai)'],['Romina pagó',pr,'var(--shu)'],['Le tocó a Mario',cm,'#8a95b8'],['Le tocó a Romina',tot-cm,'#f0a093']],Math.max(pm,pr,cm,tot-cm))}`;
 }
 const pesos=v=>'$'+Math.round(v).toLocaleString('es-CL');
-const myPart=g=>{if(isPago(g))return 0;const a=toJPY(g);if(g._priv)return a;const m=share(g);return a*(me==='mario'?m:1-m)};
+const myPart=g=>{if(noGasto(g))return 0;const a=toJPY(g);if(g._priv)return a;const m=share(g);return a*(me==='mario'?m:1-m)};
 function renderMio(){
   const a=dnum(ini),b=dnum(fin),n=b-a+1,t=dnum(today());
   const inTrip=g=>{const d=dnum(String(g.fecha||''));return d>=a&&d<=b};
@@ -414,6 +421,9 @@ function renderMio(){
     const cats=CATS.map(c=>[c[1],byCat[c[0]]||0,c[2]]).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]);
     if(cats.length>1)html+=`<details style="margin-top:8px"><summary style="min-height:44px;display:flex;align-items:center;color:var(--sel);font-weight:700;cursor:pointer">Ver por categoría</summary>${barsP(cats)}</details>`}
   if(fuera)html+=`<p class="hint">Antes o después del viaje: ${pesos(fuera)} (no cuenta).</p>`;
+  {let ret=0,ef=0;for(const g of gastos){if(isRet(g)&&g._priv)ret+=toJPY(g);else if(!noGasto(g)&&g.medio==='efectivo'&&g.pagador===me)ef+=toJPY(g)}
+   if(ret||ef){const q=ret-ef;html+=`<div class="cash"><div class="mio-sub">💴 Efectivo en tu billetera</div><b class="big num" style="color:${q>=0?'inherit':'var(--shu)'}">${q<0?'−':''}${yen(Math.abs(q))}</b>
+     <div class="mio-sub num">Retiraste ${yen(ret)} · pagaste en efectivo ${yen(ef)}</div>${q<0?'<p class="hint" style="margin:6px 0 0">Da negativo: falta anotar algún retiro (o los yenes que trajiste).</p>':''}</div>`}}
   $('#mio').innerHTML=html;
 }
 function barsP(rows){const max=Math.max(...rows.map(x=>x[1]),0);return rows.map(x=>`<div class="bar"><span>${esc(x[0])}</span><span class="tr"><span style="width:${max?Math.max(2,x[1]/max*100):0}%;background:${x[2]}"></span></span><span class="num">${pesos(x[1])}</span></div>`).join('')}
@@ -427,23 +437,25 @@ addEventListener('hashchange',route);
 
 const seg=(id,key)=>{const el=$(id);const paint=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===f[key]));
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;f[key]=b.dataset.v;paint();if(key==='reparto')$('#pctBox').hidden=f.reparto!=='custom';if(key==='tipo'||key==='pagador')applyTipo();privUI();conv()});return paint};
-const paintTipo=seg('#fTipo','tipo'),paintMon=seg('#fMoneda','moneda'),paintPag=seg('#fPag','pagador'),paintRep=seg('#fRep','reparto');
+const paintMedio=seg('#fMedio','medio'),paintTipo=seg('#fTipo','tipo'),paintMon=seg('#fMoneda','moneda'),paintPag=seg('#fPag','pagador'),paintRep=seg('#fRep','reparto');
 const paintCat=()=>{$('#fCat').innerHTML=CATS.map(c=>`<button type="button" class="chip" data-c="${c[0]}" aria-pressed="${f.cat===c[0]}"><span class="dot" style="background:${c[2]}"></span>${esc(c[1])}</button>`).join('')};
 $('#fCat').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){f.cat=b.dataset.c;f.catManual=true;paintCat()}});
-function paintQuick(){const cnt={};for(const g of gastos){if(isPago(g)||!g.desc)continue;const k=g.desc.trim();if(!k||k.length>24)continue;const o=cnt[k.toLowerCase()]||(cnt[k.toLowerCase()]={d:k,c:g.cat,n:0});o.n++}
+function paintQuick(){const cnt={};for(const g of gastos){if(noGasto(g)||!g.desc)continue;const k=g.desc.trim();if(!k||k.length>24)continue;const o=cnt[k.toLowerCase()]||(cnt[k.toLowerCase()]={d:k,c:g.cat,n:0});o.n++}
   let list=Object.values(cnt).sort((a,b)=>b.n-a.n).slice(0,8).map(o=>[o.d,o.c]);for(const s of SEED){if(list.length>=8)break;if(!list.some(x=>x[0].toLowerCase()===s[0].toLowerCase()))list.push(s)}
   $('#fQuick').innerHTML=list.map(x=>`<button type="button" class="chip" data-d="${esc(x[0])}" data-c="${esc(CAT[x[1]]?x[1]:'otros')}"><span class="dot" style="background:${(CAT[x[1]]||CAT.otros)[2]}"></span>${esc(x[0])}</button>`).join('')}
 $('#fQuick').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;$('#fDesc').value=b.dataset.d;f.cat=b.dataset.c;f.catManual=true;paintCat();if(!amt())$('#fMonto').focus()});
 $('#fDesc').addEventListener('input',e=>{if(f.catManual||f.tipo!=='gasto')return;const v=e.target.value;for(const [c,re] of KW)if(re.test(v)){if(f.cat!==c){f.cat=c;paintCat()}return}});
 function isPriv(){return f.tipo==='gasto'&&f.reparto===f.pagador&&f.pagador===me}
 function privUI(){const bs=$('#fRep').querySelectorAll('button');bs[1].textContent=f.pagador==='mario'&&me==='mario'?'Personal':'Para Mario';bs[2].textContent=f.pagador==='romina'&&me==='romina'?'Personal':'Para Romina';$('#privHint').hidden=!isPriv()}
-function applyTipo(){const mov=f.tipo==='prestamo';
-  for(const id of ['#repField','#catField','#cityField','#fQuick'])$(id).hidden=mov;
+function applyTipo(){const mov=f.tipo==='prestamo',ret=f.tipo==='retiro';
+  for(const id of ['#repField','#catField','#cityField','#fQuick'])$(id).hidden=mov||ret;
+  $('#fPag').closest('.field').hidden=ret;$('#medioField').hidden=mov||ret;$('#retTxt').hidden=!ret;
   $('#fPagLbl').textContent=mov?'¿Quién entrega el dinero?':'Pagó';$('#movTxt').hidden=!mov;
   const o=f.pagador==='mario'?'romina':'mario';
   $('#movTxt').innerHTML=`<b>${P[f.pagador]}</b> le pasa dinero a <b>${P[o]}</b>. Si es un préstamo, ${P[o]} queda debiéndolo; si es una devolución, se descuenta de lo que ${P[f.pagador]} debía.`;
-  $('#fDesc').placeholder=mov?'Préstamo para el tren':'Ramen en Shibuya';
-  if(!editId)$('#shTitle').textContent=mov?'Préstamo o devolución':'Nuevo gasto'}
+  if(ret)$('#movTxt').hidden=true;
+  $('#fDesc').placeholder=ret?'Cajero 7-Eleven':mov?'Préstamo para el tren':'Ramen en Shibuya';
+  if(!editId)$('#shTitle').textContent=ret?'Retiro de efectivo':mov?'Préstamo o devolución':'Nuevo gasto'}
 const ayer=()=>{const d=new Date();d.setDate(d.getDate()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function paintWhen(){if(!$('#fFecha').value)$('#fFecha').value=today();const v=$('#fFecha').value,w=v===today()?'hoy':v===ayer()?'ayer':'otro';
   $('#fWhen').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w===w));
@@ -466,13 +478,15 @@ $('#fMonto').addEventListener('input',e=>{const el=e.target,end=el.selectionStar
 
 function openSheet(g){
   editId=g?g._id:null;$('#fErr').textContent='';
-  $('#shTitle').textContent=g?(isPago(g)?'Editar préstamo o pago':'Editar gasto'):'Nuevo gasto';
+  $('#shTitle').textContent=g?(isPago(g)?'Editar préstamo o pago':isRet(g)?'Editar retiro':'Editar gasto'):'Nuevo gasto';
   $('#fMonto').value=g?fmtIn(Math.round(+g.monto||0)):'';$('#fDesc').value=g?g.desc||'':'';
-  f.tipo=g&&isPago(g)?'prestamo':'gasto';f.catManual=!!g;$('#fTipo').hidden=!!g;
+  f.tipo=g?(isPago(g)?'prestamo':isRet(g)?'retiro':'gasto'):'gasto';f.catManual=!!g;
+  // Al editar se puede cambiar entre Gasto y Retiro (p. ej. un retiro que se anotó como gasto), no a préstamo.
+  $('#fTipo').hidden=!!g&&isPago(g);$('#fTipo [data-v=prestamo]').hidden=!!g;f.medio=g?.medio||store.get('medio')||'tarjeta';
   f.moneda=g?.moneda||'JPY';f.pagador=g?.pagador||store.get('pagador')||me;f.reparto=g?.reparto||'mitad';f.cat=g?.cat&&CAT[g.cat]?g.cat:'comida';
   $('#fPct').value=g?.pctMario??50;pct();$('#pctBox').hidden=f.reparto!=='custom';
   f.ciudad=g?(g.ciudad||''):(store.get('ciudad')||'Tokio');$('#fCityNew').value='';paintCity();$('#fFecha').value=g?.fecha||today();paintWhen();
-  paintTipo();paintMon();paintPag();paintRep();paintCat();paintQuick();applyTipo();privUI();conv();
+  paintTipo();paintMedio();paintMon();paintPag();paintRep();paintCat();paintQuick();applyTipo();privUI();conv();
   $('#fDel').hidden=!g;$('#fDel').textContent='Eliminar';$('#fDel').dataset.arm='';
   $('#sheet').classList.add('on');if(!g)setTimeout(()=>$('#fMonto').focus(),60);
 }
@@ -493,16 +507,17 @@ $('#form').addEventListener('submit',async e=>{
   e.preventDefault();if(!db)return;
   const monto=amt();
   if(!(monto>0)){$('#fErr').textContent='Ingresa un monto mayor que cero.';$('#fMonto').focus();return}
-  const wasEdit=!!editId,old=editId?gastos.find(x=>x._id===editId):null,mov=f.tipo==='prestamo';
-  const desc=$('#fDesc').value.trim()||(mov?(old?.tipo==='pago'?'Pago para saldar':'Préstamo'):CAT[f.cat][1]);
+  const wasEdit=!!editId,old=editId?gastos.find(x=>x._id===editId):null,mov=f.tipo==='prestamo',ret=f.tipo==='retiro';
+  const desc=$('#fDesc').value.trim()||(ret?'Retiro de efectivo':mov?(old?.tipo==='pago'?'Pago para saldar':'Préstamo'):CAT[f.cat][1]);
   const to=f.pagador==='mario'?'romina':'mario';
-  const data=mov?{tipo:old?.tipo==='pago'?'pago':'prestamo',desc,monto,moneda:f.moneda,pagador:f.pagador,reparto:to,pctMario:to==='mario'?100:0,cat:'pago',ciudad:'',fecha:$('#fFecha').value||today(),creado:old?.creado||Date.now()}
-    :{tipo:'gasto',desc,monto,moneda:f.moneda,pagador:f.pagador,reparto:f.reparto,pctMario:+$('#fPct').value,cat:f.cat,ciudad:normCity($('#fCityNew').value)||f.ciudad||'',fecha:$('#fFecha').value||today(),creado:old?.creado||Date.now()};
-  store.set('pagador',f.pagador);if(!mov)store.set('ciudad',data.ciudad);
-  const priv=isPriv(),col=colFor(priv);
+  const data=ret?{tipo:'retiro',desc,monto,moneda:f.moneda,pagador:me,reparto:me,pctMario:me==='mario'?100:0,cat:'retiro',ciudad:'',fecha:$('#fFecha').value||today(),creado:old?.creado||Date.now()}
+    :mov?{tipo:old?.tipo==='pago'?'pago':'prestamo',desc,monto,moneda:f.moneda,pagador:f.pagador,reparto:to,pctMario:to==='mario'?100:0,cat:'pago',ciudad:'',fecha:$('#fFecha').value||today(),creado:old?.creado||Date.now()}
+    :{tipo:'gasto',desc,monto,moneda:f.moneda,pagador:f.pagador,reparto:f.reparto,pctMario:+$('#fPct').value,cat:f.cat,medio:f.medio,ciudad:normCity($('#fCityNew').value)||f.ciudad||'',fecha:$('#fFecha').value||today(),creado:old?.creado||Date.now()};
+  if(!ret)store.set('pagador',f.pagador);if(!mov&&!ret){store.set('ciudad',data.ciudad);store.set('medio',f.medio)}
+  const priv=ret||isPriv(),col=colFor(priv);
   if(old&&!!old._priv!==priv)colFor(!!old._priv).doc(editId).delete().catch(fail);
   const ref=editId?col.doc(editId):col.doc();
-  ref.set(data).catch(fail);closeSheet();toast(wasEdit?'Cambios guardados ✓':(mov?'Préstamo anotado ✓':'Gasto guardado ✓'),false);
+  ref.set(data).catch(fail);closeSheet();toast(wasEdit?'Cambios guardados ✓':(ret?'Retiro anotado ✓':mov?'Préstamo anotado ✓':'Gasto guardado ✓'),false);
 });
 $('#fDel').addEventListener('click',async()=>{
   const b=$('#fDel');if(!b.dataset.arm){b.dataset.arm='1';b.textContent='¿Seguro? Toca otra vez';return}
