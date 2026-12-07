@@ -270,7 +270,7 @@ body[data-v=itinerario] header{padding-bottom:14px}
     <div class="field"><label for="fDesc">Descripción <span style="font-weight:400;color:var(--mute)">(opcional)</span></label><input class="inp" id="fDesc" maxlength="80" placeholder="Ramen en Shibuya" enterkeyhint="done"></div>
     <div class="field"><span class="lbl" id="fPagLbl">Pagó</span><div class="seg" id="fPag"><button type="button" data-v="mario">Mario</button><button type="button" data-v="romina">Romina</button></div></div>
     <p class="movtxt" id="movTxt" hidden></p>
-    <div class="field" id="medioField"><span class="lbl">Pagado con</span><div class="seg" id="fMedio"><button type="button" data-v="tarjeta">💳 Tarjeta</button><button type="button" data-v="efectivo">💴 Efectivo</button></div></div>
+    <div class="field" id="medioField"><span class="lbl" id="fMedioLbl">Pagado con</span><div class="seg" id="fMedio"><button type="button" data-v="tarjeta">💳 Tarjeta</button><button type="button" data-v="efectivo">💴 Efectivo</button></div></div>
     <div class="field" id="repField"><span class="lbl">¿Para quién?</span><div class="seg" id="fRep"><button type="button" data-v="mitad">Mitad</button><button type="button" data-v="mario">Para Mario</button><button type="button" data-v="romina">Para Romina</button><button type="button" data-v="custom">%</button></div>
       <p class="privhint" id="privHint" hidden>Personal: solo lo ves tú y no cambia el saldo entre ustedes.</p>
       <div id="pctBox" hidden style="margin-top:8px"><label class="lbl" for="fPct">Parte de Mario: <span id="pctOut">50</span>% · Romina <span id="pctOut2">50</span>%</label><input id="fPct" type="range" min="0" max="100" step="5" value="50" style="width:100%;min-height:44px"></div></div>
@@ -378,7 +378,7 @@ function renderList(){
   const days={};for(const g of items)(days[g.fecha]=days[g.fecha]||[]).push(g);
   $('#list').innerHTML=Object.keys(days).map(d=>{const tot=days[d].filter(g=>!noGasto(g)).reduce((t,g)=>t+toJPY(g),0);
     return `<div class="day"><h3><span>${esc(fmtDay(d))}</span><span class="num">${tot?yen(tot):''}</span></h3>${days[d].map(g=>{const c=isPago(g)?['pago',g.tipo==='pago'?'Pago para saldar':'Préstamo','#e2412b']:isRet(g)?['retiro','Retiro de efectivo','#0f8b6c']:(CAT[g.cat]||CAT.otros);const a=toJPY(g);
-      return `<button type="button" class="row ${isPago(g)?'pago':''}${isRet(g)?' ret':''}" data-id="${esc(g._id)}"><span class="dot" style="background:${c[2]}"></span><span><div class="t">${esc(g.desc||c[1])}</div><div class="m">${isPago(g)?`${esc(P[g.pagador]||'')} le pasó a ${esc(P[g.reparto]||'')}`:isRet(g)?'<span class="lock">Personal</span>🏧 No suma como gasto':(g._priv?'<span class="lock">Personal</span>':'')+[g._priv?'':'Pagó '+esc(P[g.pagador]||'?')+' · '+esc(repTxt(g)),g.medio==='efectivo'?'💴 Efectivo':'',g.ciudad?esc(g.ciudad):''].filter(Boolean).join(' · ')}</div></span><span class="r num"><b>${g.moneda==='CLP'?'$'+Math.round(+g.monto||0).toLocaleString('es-CL'):yen(a)}</b><span class="m">${g.moneda==='CLP'?yen(a):clp(a)}</span></span></button>`}).join('')}</div>`}).join('');
+      return `<button type="button" class="row ${isPago(g)?'pago':''}${isRet(g)?' ret':''}" data-id="${esc(g._id)}"><span class="dot" style="background:${c[2]}"></span><span><div class="t">${esc(g.desc||c[1])}</div><div class="m">${isPago(g)?`${esc(P[g.pagador]||'')} le pasó a ${esc(P[g.reparto]||'')}${g.medio==='efectivo'?' · 💴 en efectivo':''}`:isRet(g)?'<span class="lock">Personal</span>🏧 No suma como gasto':(g._priv?'<span class="lock">Personal</span>':'')+[g._priv?'':'Pagó '+esc(P[g.pagador]||'?')+' · '+esc(repTxt(g)),g.medio==='efectivo'?'💴 Efectivo':'',g.ciudad?esc(g.ciudad):''].filter(Boolean).join(' · ')}</div></span><span class="r num"><b>${g.moneda==='CLP'?'$'+Math.round(+g.monto||0).toLocaleString('es-CL'):yen(a)}</b><span class="m">${g.moneda==='CLP'?yen(a):clp(a)}</span></span></button>`}).join('')}</div>`}).join('');
 }
 function bars(rows,max){return rows.map(r=>`<div class="bar"><span>${esc(r[0])}</span><span class="tr"><span style="width:${max?Math.max(2,r[1]/max*100):0}%;background:${r[2]}"></span></span><span class="num">${yen(r[1])}</span></div>`).join('')}
 function renderSum(){
@@ -421,9 +421,13 @@ function renderMio(){
     const cats=CATS.map(c=>[c[1],byCat[c[0]]||0,c[2]]).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]);
     if(cats.length>1)html+=`<details style="margin-top:8px"><summary style="min-height:44px;display:flex;align-items:center;color:var(--sel);font-weight:700;cursor:pointer">Ver por categoría</summary>${barsP(cats)}</details>`}
   if(fuera)html+=`<p class="hint">Antes o después del viaje: ${pesos(fuera)} (no cuenta).</p>`;
-  {let ret=0,ef=0;for(const g of gastos){if(isRet(g)&&g._priv)ret+=toJPY(g);else if(!noGasto(g)&&g.medio==='efectivo'&&g.pagador===me)ef+=toJPY(g)}
-   if(ret||ef){const q=ret-ef;html+=`<div class="cash"><div class="mio-sub">💴 Efectivo en tu billetera</div><b class="big num" style="color:${q>=0?'inherit':'var(--shu)'}">${q<0?'−':''}${yen(Math.abs(q))}</b>
-     <div class="mio-sub num">Retiraste ${yen(ret)} · pagaste en efectivo ${yen(ef)}</div>${q<0?'<p class="hint" style="margin:6px 0 0">Da negativo: falta anotar algún retiro (o los yenes que trajiste).</p>':''}</div>`}}
+  // Efectivo en mano = retiros + efectivo recibido − efectivo entregado − compras pagadas en efectivo.
+  {let ret=0,ef=0,rec=0,ent=0;for(const g of gastos){const v=toJPY(g);
+     if(isRet(g)){if(g._priv)ret+=v}
+     else if(isPago(g)){if(g.medio==='efectivo'){if(g.pagador===me)ent+=v;else if(g.reparto===me)rec+=v}}
+     else if(g.medio==='efectivo'&&g.pagador===me)ef+=v}
+   if(ret||ef||rec||ent){const q=ret+rec-ent-ef;html+=`<div class="cash"><div class="mio-sub">💴 Efectivo en tu billetera</div><b class="big num" style="color:${q>=0?'inherit':'var(--shu)'}">${q<0?'−':''}${yen(Math.abs(q))}</b>
+     <div class="mio-sub num">${[`Retiraste ${yen(ret)}`,rec?`te pasaron ${yen(rec)}`:'',ent?`pasaste ${yen(ent)}`:'',`pagaste en efectivo ${yen(ef)}`].filter(Boolean).join(' · ')}</div>${q<0?'<p class="hint" style="margin:6px 0 0">Da negativo: falta anotar algún retiro (o los yenes que trajiste).</p>':''}</div>`}}
   $('#mio').innerHTML=html;
 }
 function barsP(rows){const max=Math.max(...rows.map(x=>x[1]),0);return rows.map(x=>`<div class="bar"><span>${esc(x[0])}</span><span class="tr"><span style="width:${max?Math.max(2,x[1]/max*100):0}%;background:${x[2]}"></span></span><span class="num">${pesos(x[1])}</span></div>`).join('')}
@@ -438,6 +442,8 @@ addEventListener('hashchange',route);
 const seg=(id,key)=>{const el=$(id);const paint=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===f[key]));
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;f[key]=b.dataset.v;paint();if(key==='reparto')$('#pctBox').hidden=f.reparto!=='custom';if(key==='tipo'||key==='pagador')applyTipo();privUI();conv()});return paint};
 const paintMedio=seg('#fMedio','medio'),paintTipo=seg('#fTipo','tipo'),paintMon=seg('#fMoneda','moneda'),paintPag=seg('#fPag','pagador'),paintRep=seg('#fRep','reparto');
+// Un préstamo nuevo parte en "Efectivo" (lo típico es pasarse billetes); un gasto vuelve a la última forma de pago usada.
+$('#fTipo').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b||editId)return;f.medio=b.dataset.v==='prestamo'?'efectivo':store.get('medio')||'tarjeta';paintMedio()});
 const paintCat=()=>{$('#fCat').innerHTML=CATS.map(c=>`<button type="button" class="chip" data-c="${c[0]}" aria-pressed="${f.cat===c[0]}"><span class="dot" style="background:${c[2]}"></span>${esc(c[1])}</button>`).join('')};
 $('#fCat').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){f.cat=b.dataset.c;f.catManual=true;paintCat()}});
 function paintQuick(){const cnt={};for(const g of gastos){if(noGasto(g)||!g.desc)continue;const k=g.desc.trim();if(!k||k.length>24)continue;const o=cnt[k.toLowerCase()]||(cnt[k.toLowerCase()]={d:k,c:g.cat,n:0});o.n++}
@@ -449,7 +455,8 @@ function isPriv(){return f.tipo==='gasto'&&f.reparto===f.pagador&&f.pagador===me
 function privUI(){const bs=$('#fRep').querySelectorAll('button');bs[1].textContent=f.pagador==='mario'&&me==='mario'?'Personal':'Para Mario';bs[2].textContent=f.pagador==='romina'&&me==='romina'?'Personal':'Para Romina';$('#privHint').hidden=!isPriv()}
 function applyTipo(){const mov=f.tipo==='prestamo',ret=f.tipo==='retiro';
   for(const id of ['#repField','#catField','#cityField','#fQuick'])$(id).hidden=mov||ret;
-  $('#fPag').closest('.field').hidden=ret;$('#medioField').hidden=mov||ret;$('#retTxt').hidden=!ret;
+  $('#fPag').closest('.field').hidden=ret;$('#medioField').hidden=ret;
+  $('#fMedioLbl').textContent=mov?'¿Cómo se lo pasó?':'Pagado con';$('#fMedio [data-v=tarjeta]').textContent=mov?'🏦 Transferencia':'💳 Tarjeta';$('#retTxt').hidden=!ret;
   $('#fPagLbl').textContent=mov?'¿Quién entrega el dinero?':'Pagó';$('#movTxt').hidden=!mov;
   const o=f.pagador==='mario'?'romina':'mario';
   $('#movTxt').innerHTML=`<b>${P[f.pagador]}</b> le pasa dinero a <b>${P[o]}</b>. Si es un préstamo, ${P[o]} queda debiéndolo; si es una devolución, se descuenta de lo que ${P[f.pagador]} debía.`;
@@ -482,7 +489,7 @@ function openSheet(g){
   $('#fMonto').value=g?fmtIn(Math.round(+g.monto||0)):'';$('#fDesc').value=g?g.desc||'':'';
   f.tipo=g?(isPago(g)?'prestamo':isRet(g)?'retiro':'gasto'):'gasto';f.catManual=!!g;
   // Al editar se puede cambiar entre Gasto y Retiro (p. ej. un retiro que se anotó como gasto), no a préstamo.
-  $('#fTipo').hidden=!!g&&isPago(g);$('#fTipo [data-v=prestamo]').hidden=!!g;f.medio=g?.medio||store.get('medio')||'tarjeta';
+  $('#fTipo').hidden=!!g&&isPago(g);$('#fTipo [data-v=prestamo]').hidden=!!g;f.medio=g?.medio||(g&&isPago(g)?'tarjeta':store.get('medio')||'tarjeta');
   f.moneda=g?.moneda||'JPY';f.pagador=g?.pagador||store.get('pagador')||me;f.reparto=g?.reparto||'mitad';f.cat=g?.cat&&CAT[g.cat]?g.cat:'comida';
   $('#fPct').value=g?.pctMario??50;pct();$('#pctBox').hidden=f.reparto!=='custom';
   f.ciudad=g?(g.ciudad||''):(store.get('ciudad')||'Tokio');$('#fCityNew').value='';paintCity();$('#fFecha').value=g?.fecha||today();paintWhen();
@@ -511,7 +518,7 @@ $('#form').addEventListener('submit',async e=>{
   const desc=$('#fDesc').value.trim()||(ret?'Retiro de efectivo':mov?(old?.tipo==='pago'?'Pago para saldar':'Préstamo'):CAT[f.cat][1]);
   const to=f.pagador==='mario'?'romina':'mario';
   const data=ret?{tipo:'retiro',desc,monto,moneda:f.moneda,pagador:me,reparto:me,pctMario:me==='mario'?100:0,cat:'retiro',ciudad:'',fecha:$('#fFecha').value||today(),creado:old?.creado||Date.now()}
-    :mov?{tipo:old?.tipo==='pago'?'pago':'prestamo',desc,monto,moneda:f.moneda,pagador:f.pagador,reparto:to,pctMario:to==='mario'?100:0,cat:'pago',ciudad:'',fecha:$('#fFecha').value||today(),creado:old?.creado||Date.now()}
+    :mov?{tipo:old?.tipo==='pago'?'pago':'prestamo',desc,monto,moneda:f.moneda,pagador:f.pagador,reparto:to,pctMario:to==='mario'?100:0,cat:'pago',medio:f.medio,ciudad:'',fecha:$('#fFecha').value||today(),creado:old?.creado||Date.now()}
     :{tipo:'gasto',desc,monto,moneda:f.moneda,pagador:f.pagador,reparto:f.reparto,pctMario:+$('#fPct').value,cat:f.cat,medio:f.medio,ciudad:normCity($('#fCityNew').value)||f.ciudad||'',fecha:$('#fFecha').value||today(),creado:old?.creado||Date.now()};
   if(!ret)store.set('pagador',f.pagador);if(!mov&&!ret){store.set('ciudad',data.ciudad);store.set('medio',f.medio)}
   const priv=ret||isPriv(),col=colFor(priv);
