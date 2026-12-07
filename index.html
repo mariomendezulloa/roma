@@ -256,6 +256,8 @@ body[data-v=itinerario] header{padding-bottom:14px}
     <div class="grab"></div>
     <div class="sh-top"><h2 id="shTitle">Nuevo gasto</h2><button class="x" type="button" id="shX" aria-label="Cerrar">×</button></div>
     <div class="seg" id="fTipo" style="margin-top:6px"><button type="button" data-v="gasto">Gasto</button><button type="button" data-v="prestamo">Préstamo / devolución</button></div>
+    <div class="field"><span class="lbl">Fecha</span><div class="seg" id="fWhen"><button type="button" data-w="hoy">Hoy</button><button type="button" data-w="ayer">Ayer</button>
+      <span class="when-o"><button type="button" data-w="otro" id="whenOtro" tabindex="-1">Otro día</button><input id="fFecha" type="date" aria-label="Elegir otro día"></span></div></div>
     <div class="field"><label for="fMonto">Monto</label>
       <div class="amtrow"><input class="inp big num" id="fMonto" type="text" inputmode="numeric" pattern="[0-9.]*" enterkeyhint="done" placeholder="0">
       <div class="seg" id="fMoneda"><button type="button" data-v="JPY">¥</button><button type="button" data-v="CLP">$</button></div></div>
@@ -270,8 +272,6 @@ body[data-v=itinerario] header{padding-bottom:14px}
     <div class="field" id="catField"><span class="lbl">Categoría</span><div class="chips" id="fCat" style="flex-wrap:wrap;overflow:visible"></div></div>
     <div class="field" id="cityField"><span class="lbl">Ciudad</span><div class="chips" id="fCity" style="flex-wrap:wrap;overflow:visible"></div>
       <input class="inp" id="fCityNew" maxlength="40" placeholder="Otra ciudad: Kioto, Osaka, Hakone…" aria-label="Otra ciudad" style="margin-top:6px"></div>
-    <div class="field"><span class="lbl">Fecha</span><div class="seg" id="fWhen"><button type="button" data-w="hoy">Hoy</button><button type="button" data-w="ayer">Ayer</button>
-      <span class="when-o"><button type="button" data-w="otro" id="whenOtro" tabindex="-1">Otro día</button><input id="fFecha" type="date" aria-label="Elegir otro día"></span></div></div>
     <p class="note" id="fErr"></p>
     <div class="actions"><button class="btn del" type="button" id="fDel" hidden>Eliminar</button><button class="btn shu" type="submit" id="fSave">Guardar</button></div>
   </form>
