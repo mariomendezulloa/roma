@@ -274,14 +274,14 @@ body[data-v=itinerario] header{padding-bottom:14px}
       <div class="amtrow"><input class="inp big num" id="fMonto" type="text" inputmode="numeric" pattern="[0-9.]*" enterkeyhint="done" placeholder="0">
       <div class="seg" id="fMoneda"><button type="button" data-v="JPY">¥</button><button type="button" data-v="CLP">$</button></div></div>
       <p class="hint num" id="fConv">&nbsp;</p></div>
-    <div class="quick" id="fQuick"></div>
-    <div class="field"><label for="fDesc">Descripción <span style="font-weight:400;color:var(--mute)">(opcional)</span></label><input class="inp" id="fDesc" maxlength="80" placeholder="Ramen en Shibuya" enterkeyhint="done"></div>
     <div class="field"><span class="lbl" id="fPagLbl">Pagó</span><div class="seg" id="fPag"><button type="button" data-v="mario">Mario</button><button type="button" data-v="romina">Romina</button></div></div>
     <p class="movtxt" id="movTxt" hidden></p>
     <div class="field" id="medioField"><span class="lbl" id="fMedioLbl">Pagado con</span><div class="seg" id="fMedio"><button type="button" data-v="tarjeta">💳 Tarjeta</button><button type="button" data-v="efectivo">💴 Efectivo</button></div></div>
     <div class="field" id="repField"><span class="lbl">¿Para quién?</span><div class="seg" id="fRep"><button type="button" data-v="mitad">Mitad</button><button type="button" data-v="mario">Para Mario</button><button type="button" data-v="romina">Para Romina</button><button type="button" data-v="custom">%</button></div>
       <p class="privhint" id="privHint" hidden>Personal: solo lo ves tú y no cambia el saldo entre ustedes.</p>
       <div id="pctBox" hidden style="margin-top:8px"><label class="lbl" for="fPct">Parte de Mario: <span id="pctOut">50</span>% · Romina <span id="pctOut2">50</span>%</label><input id="fPct" type="range" min="0" max="100" step="5" value="50" style="width:100%;min-height:44px"></div></div>
+    <div class="field"><label for="fDesc">Descripción <span style="font-weight:400;color:var(--mute)">(opcional)</span></label><input class="inp" id="fDesc" maxlength="80" placeholder="Ramen en Shibuya" enterkeyhint="done"></div>
+    <div class="quick" id="fQuick" style="margin-top:-6px"></div>
     <div class="field" id="catField"><span class="lbl">Categoría</span><div class="chips" id="fCat" style="flex-wrap:wrap;overflow:visible"></div></div>
     <div class="field" id="cityField"><span class="lbl">Ciudad</span><div class="chips" id="fCity" style="flex-wrap:wrap;overflow:visible"></div>
       <input class="inp" id="fCityNew" maxlength="40" placeholder="Otra ciudad: Kioto, Osaka, Hakone…" aria-label="Otra ciudad" style="margin-top:6px"></div>
@@ -319,11 +319,11 @@ body[data-v=itinerario] header{padding-bottom:14px}
 {
 const $=s=>document.querySelector(s);
 // VERSIÓN: subirla en cada arreglo (y la misma en CACHE de sw.js) para saber si el teléfono tiene la última.
-const APP_V=20,APP_FECHA='8 dic 2026';
+const APP_V=21,APP_FECHA='8 dic 2026';
 $('#appV').textContent='v'+APP_V;
 $('#appVTxt').textContent=`Versión ${APP_V} · ${APP_FECHA}. Si no coincide con la última que te avisé, cierra la app por completo y vuelve a abrirla.`;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const CATS=[['comida','Comida','#e2412b'],['transporte','Transporte','#2f5bd3'],['alojamiento','Alojamiento','#7a4bc2'],['entradas','Entradas y tours','#1f9d8a'],['compras','Compras','#d48a00'],['otros','Otros','#6b7280']];
+const CATS=[['comida','Comida','#e2412b'],['transporte','Transporte','#2f5bd3'],['alojamiento','Alojamiento','#7a4bc2'],['entradas','Entradas y tours','#1f9d8a'],['compras','Compras','#d48a00'],['vending','Vending machine','#0a9fbf'],['otros','Otros','#6b7280']];
 const CAT=Object.fromEntries(CATS.map(c=>[c[0],c]));
 const PLAN=['Tokio','Kanazawa','Fukuoka','Nagasaki'];
 const normCity=s=>{s=String(s||'').trim().replace(/\s+/g,' ');if(!s)return '';const hit=allCities().find(c=>c.toLowerCase()===s.toLowerCase());return hit||s.charAt(0).toUpperCase()+s.slice(1)};
@@ -347,7 +347,7 @@ const fmtDay=s=>{const d=new Date(s+'T12:00:00Z');return isNaN(d)?s:d.toLocaleDa
 const isPago=g=>g.tipo==='pago'||g.tipo==='prestamo';
 const isRet=g=>g.tipo==='retiro';           // retiro de efectivo: no es gasto
 const noGasto=g=>isPago(g)||isRet(g);
-const KW=[['transporte',/tren|metro|suica|pasmo|shinkansen|bus|taxi|jr\b|pase|subte|ferry|bici/i],['comida',/comida|ramen|sushi|caf[eé]|konbini|7-?eleven|lawson|family ?mart|almuerzo|cena|desayuno|izakaya|udon|soba|yakitori|bento|cerveza|t[eé]|helado|okonomiyaki|takoyaki|restaurant/i],['alojamiento',/hotel|ryokan|hostal|airbnb|alojamiento|capsula|cápsula/i],['entradas',/templo|santuario|museo|entrada|tour|castillo|onsen|teamlab|parque|jard[ií]n|mirador|tower|torre/i],['compras',/souvenir|recuerdo|regalo|ropa|don quijote|donki|uniqlo|daiso|tienda|compra/i]];
+const KW=[['vending',/vending|jidohanbaiki|自販機|expendedora/i],['transporte',/tren|metro|suica|pasmo|shinkansen|bus|taxi|jr\b|pase|subte|ferry|bici/i],['comida',/comida|ramen|sushi|caf[eé]|konbini|7-?eleven|lawson|family ?mart|almuerzo|cena|desayuno|izakaya|udon|soba|yakitori|bento|cerveza|t[eé]|helado|okonomiyaki|takoyaki|restaurant/i],['alojamiento',/hotel|ryokan|hostal|airbnb|alojamiento|capsula|cápsula/i],['entradas',/templo|santuario|museo|entrada|tour|castillo|onsen|teamlab|parque|jard[ií]n|mirador|tower|torre/i],['compras',/souvenir|recuerdo|regalo|ropa|don quijote|donki|uniqlo|daiso|tienda|compra/i]];
 const SEED=[['Konbini','comida'],['Metro','transporte'],['Ramen','comida'],['Café','comida'],['Templo','entradas'],['Souvenirs','compras']];
 const digits=s=>String(s).replace(/[^0-9]/g,'');
 const fmtIn=s=>{const d=digits(s);return d?(+d).toLocaleString('es-CL'):''};
