@@ -319,7 +319,7 @@ body[data-v=itinerario] header{padding-bottom:14px}
 {
 const $=s=>document.querySelector(s);
 // VERSIÓN: subirla en cada arreglo (y la misma en CACHE de sw.js) para saber si el teléfono tiene la última.
-const APP_V=21,APP_FECHA='8 dic 2026';
+const APP_V=22,APP_FECHA='9 dic 2026';
 $('#appV').textContent='v'+APP_V;
 $('#appVTxt').textContent=`Versión ${APP_V} · ${APP_FECHA}. Si no coincide con la última que te avisé, cierra la app por completo y vuelve a abrirla.`;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -460,7 +460,7 @@ const seg=(id,key)=>{const el=$(id);const paint=()=>el.querySelectorAll('button'
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;f[key]=b.dataset.v;paint();if(key==='reparto')$('#pctBox').hidden=f.reparto!=='custom';if(key==='tipo'||key==='pagador')applyTipo();privUI();conv()});return paint};
 const paintMedio=seg('#fMedio','medio'),paintTipo=seg('#fTipo','tipo'),paintMon=seg('#fMoneda','moneda'),paintPag=seg('#fPag','pagador'),paintRep=seg('#fRep','reparto');
 // Un préstamo nuevo parte en "Efectivo" (lo típico es pasarse billetes); un gasto vuelve a la última forma de pago usada.
-$('#fTipo').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b||editId)return;f.medio=b.dataset.v==='prestamo'?'efectivo':store.get('medio')||'tarjeta';paintMedio()});
+$('#fTipo').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b||editId)return;f.medio=b.dataset.v==='prestamo'?'efectivo':store.get('medio')||'tarjeta';paintMedio();if(b.dataset.v!=='retiro'&&f.moneda!=='CLP'){f.moneda='CLP';paintMon();conv()}});
 const paintCat=()=>{$('#fCat').innerHTML=CATS.map(c=>`<button type="button" class="chip" data-c="${c[0]}" aria-pressed="${f.cat===c[0]}"><span class="dot" style="background:${c[2]}"></span>${esc(c[1])}</button>`).join('')};
 $('#fCat').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){f.cat=b.dataset.c;f.catManual=true;paintCat()}});
 function paintQuick(){const cnt={};for(const g of gastos){if(noGasto(g)||!g.desc)continue;const k=g.desc.trim();if(!k||k.length>24)continue;const o=cnt[k.toLowerCase()]||(cnt[k.toLowerCase()]={d:k,c:g.cat,n:0});o.n++}
@@ -507,7 +507,8 @@ function openSheet(g){
   f.tipo=g?(isPago(g)?'prestamo':isRet(g)?'retiro':'gasto'):'gasto';f.catManual=!!g;
   // Al editar se puede cambiar entre Gasto y Retiro (p. ej. un retiro que se anotó como gasto), no a préstamo.
   $('#fTipo').hidden=!!g&&isPago(g);$('#fTipo [data-v=prestamo]').hidden=!!g;$('#fTipo [data-v=retiro]').hidden=!!g&&!g._priv&&g.pagador!==me;f.medio=g?.medio||(g&&isPago(g)?'tarjeta':store.get('medio')||'tarjeta');
-  f.moneda=g?.moneda||'JPY';f.pagador=g?.pagador||store.get('pagador')||me;f.reparto=g?.reparto||'mitad';f.cat=g?.cat&&CAT[g.cat]?g.cat:'comida';
+  f.moneda=g?.moneda||'CLP';  // gasto nuevo parte en pesos chilenos
+  f.pagador=g?.pagador||store.get('pagador')||me;f.reparto=g?.reparto||'mitad';f.cat=g?.cat&&CAT[g.cat]?g.cat:'comida';
   $('#fPct').value=g?.pctMario??50;pct();$('#pctBox').hidden=f.reparto!=='custom';
   f.ciudad=g?(g.ciudad||''):(store.get('ciudad')||'Tokio');$('#fCityNew').value='';paintCity();$('#fFecha').value=g?.fecha||today();paintWhen();
   paintTipo();paintMedio();paintMon();paintPag();paintRep();paintCat();paintQuick();applyTipo();privUI();conv();
