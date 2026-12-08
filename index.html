@@ -98,6 +98,8 @@ main{padding:16px 0 0}
 .row.ret .t{color:#0f8b6c}
 .cash{background:var(--soft);border-radius:14px;padding:14px 16px;margin-top:12px}
 #cMedio{background:#eef1f8}#cMedio button{color:#5d6680}#cMedio button[aria-pressed=true]{background:#1c2a57;color:#fff}
+.pfilt{display:flex;align-items:center;gap:10px;margin-top:10px}.pfilt>span{font-size:14px;font-weight:600;color:var(--mute)}
+.pfilt .seg{flex:1}.seg.sm button{min-height:36px;font-size:14px}
 .cash-rows{margin-top:8px;font-size:14px;color:var(--mute)}.cash-rows div{display:flex;justify-content:space-between;gap:12px;padding:2px 0}
 .cash b.big{display:block;font:900 32px/38px "Zen Kaku Gothic New",Inter,sans-serif;margin:2px 0}
 .empty{text-align:center;color:var(--mute);padding:48px 12px}
@@ -217,6 +219,7 @@ body[data-v=itinerario] header{padding-bottom:14px}
   <p class="note" id="status"></p>
   <section class="view" id="v-gastos">
     <input class="search" id="q" type="search" placeholder="Buscar gasto…" aria-label="Buscar gasto">
+    <div class="pfilt"><span>Pagó</span><div class="seg sm" id="pFilt"><button type="button" data-p="todos">Todos</button><button type="button" data-p="mario">Mario</button><button type="button" data-p="romina">Romina</button></div></div>
     <div class="chips" id="filters"></div>
     <div class="sortbar"><span id="cnt"></span><button type="button" id="sortBtn">Más recientes primero ⇅</button></div>
     <div id="list"></div>
@@ -316,7 +319,7 @@ body[data-v=itinerario] header{padding-bottom:14px}
 {
 const $=s=>document.querySelector(s);
 // VERSIÓN: subirla en cada arreglo (y la misma en CACHE de sw.js) para saber si el teléfono tiene la última.
-const APP_V=19,APP_FECHA='8 dic 2026';
+const APP_V=20,APP_FECHA='8 dic 2026';
 $('#appV').textContent='v'+APP_V;
 $('#appVTxt').textContent=`Versión ${APP_V} · ${APP_FECHA}. Si no coincide con la última que te avisé, cierra la app por completo y vuelve a abrirla.`;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -329,10 +332,11 @@ function cityRoute(){const first={};for(const g of gastos){if(noGasto(g)||!g.ciu
   return [...used,...PLAN.filter(c=>!first[c])]}
 function allCities(){const s=new Set(PLAN);for(const g of gastos)if(g.ciudad)s.add(g.ciudad);return [...s]}
 const P={mario:'Mario',romina:'Romina'};
-let gastos=[],shared=[],mine=[],uid=null,budget=0,budSaved=null,rate=6.2,db=null,me='mario',canWrite=true,filt='todas',q='',editId=null,undoData=null,toastT=0;
+let pf='todos',gastos=[],shared=[],mine=[],uid=null,budget=0,budSaved=null,rate=6.2,db=null,me='mario',canWrite=true,filt='todas',q='',editId=null,undoData=null,toastT=0;
 const f={tipo:'gasto',medio:'tarjeta',catManual:false,moneda:'JPY',pagador:'mario',reparto:'mitad',cat:'comida'};
 
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+pf=['mario','romina'].includes(store.get('pfilt'))?store.get('pfilt'):'todos';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 // Montos en pesos: se convierten con el tipo de cambio guardado al anotarlos (g.tasa), para que el saldo no se mueva si después cambian el tipo de cambio.
 const toJPY=g=>{const n=+g.monto||0;return g.moneda==='CLP'?n/(+g.tasa>0?+g.tasa:rate):n};
@@ -376,11 +380,12 @@ $('#cvIn').addEventListener('input',renderStub);
 $('#cvSwap').onclick=()=>{const v=+$('#cvIn').value||0;const out=cvDir==='JPY'?Math.round(v*rate):Math.round(v/rate);cvDir=cvDir==='JPY'?'CLP':'JPY';$('#cvIn').value=v?out:'';renderStub()};
 $('#ref').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b){$('#cvIn').value=b.dataset.x;renderStub()}});
 function renderFilters(){
+  $('#pFilt').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===pf));
   $('#filters').innerHTML=[['todas','Todas',''],...CATS,['pago','Préstamos y pagos','#e2412b'],['retiro','Retiros','#0f8b6c']].map(c=>`<button type="button" class="chip" data-f="${c[0]}" aria-pressed="${filt===c[0]}">${c[2]?`<span class="dot" style="background:${c[2]}"></span>`:''}${esc(c[1])}</button>`).join('');
 }
 function renderList(){
   const s=q.trim().toLowerCase();
-  const items=gastos.filter(g=>(filt==='todas'||(filt==='pago'?isPago(g):filt==='retiro'?isRet(g):(!noGasto(g)&&g.cat===filt)))&&(!s||String(g.desc||'').toLowerCase().includes(s)||String(g.ciudad||'').toLowerCase().includes(s)))
+  const items=gastos.filter(g=>(pf==='todos'||g.pagador===pf)&&(filt==='todas'||(filt==='pago'?isPago(g):filt==='retiro'?isRet(g):(!noGasto(g)&&g.cat===filt)))&&(!s||String(g.desc||'').toLowerCase().includes(s)||String(g.ciudad||'').toLowerCase().includes(s)))
     .sort((a,b)=>(String(b.fecha).localeCompare(String(a.fecha))||(b.creado||0)-(a.creado||0))*(asc?-1:1));
   $('#sortBtn').textContent=asc?'Más antiguos primero ⇅':'Más recientes primero ⇅';
   $('#cnt').textContent=items.length?items.length+(items.length===1?' movimiento':' movimientos'):'';
@@ -514,6 +519,7 @@ $('#shX').onclick=closeSheet;$('#shBg').onclick=closeSheet;
 addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 $('#fab').onclick=()=>openSheet(null);
 $('#list').addEventListener('click',e=>{const b=e.target.closest('.row');if(!b)return;const g=gastos.find(x=>x._id===b.dataset.id);if(g&&db&&canWrite)openSheet(g)});
+$('#pFilt').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;pf=b.dataset.p;store.set('pfilt',pf);renderFilters();renderList()});
 $('#filters').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;filt=b.dataset.f;renderFilters();renderList()});
 $('#sortBtn').onclick=()=>{asc=!asc;store.set('orden',asc?'asc':'desc');renderList()};
 $('#q').addEventListener('input',e=>{q=e.target.value;renderList()});
