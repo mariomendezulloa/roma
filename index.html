@@ -98,6 +98,7 @@ main{padding:16px 0 0}
 .row.ret .t{color:#0f8b6c}
 .cash{background:var(--soft);border-radius:14px;padding:14px 16px;margin-top:12px}
 #cMedio{background:#eef1f8}#cMedio button{color:#5d6680}#cMedio button[aria-pressed=true]{background:#1c2a57;color:#fff}
+.bk{display:flex;flex-direction:column;gap:8px;margin-top:10px}.bk .btn{width:100%;min-height:48px}.bk .btn.ghost{border:1px solid var(--line);color:var(--ink)}
 .pfilt{display:flex;align-items:center;gap:10px;margin-top:10px}.pfilt>span{font-size:14px;font-weight:600;color:var(--mute)}
 .pfilt .seg{flex:1}.seg.sm button{min-height:36px;font-size:14px}
 .cash-rows{margin-top:8px;font-size:14px;color:var(--mute)}.cash-rows div{display:flex;justify-content:space-between;gap:12px;padding:2px 0}
@@ -247,6 +248,11 @@ body[data-v=itinerario] header{padding-bottom:14px}
       <p>En Safari: Compartir → Agregar a pantalla de inicio. Queda como una app más, a pantalla completa. Si no hay señal, lo que anoten se guarda en el teléfono y se sube solo al volver la conexión.</p>
       <p>Cada uno anota lo que paga. El saldo se actualiza solo en ambos teléfonos. “Mitad” divide 50/50; “Para Mario” o “Para Romina” es cuando uno paga algo que es 100% del otro.</p>
     </div>
+    <h2>Respaldo</h2>
+    <div class="prose"><p>Exporta una copia de todos los gastos: los compartidos y tus personales. Para restaurar, elige un archivo de respaldo: se agregan los gastos que falten y se reponen los que cambiaron. <b>No se borra nada.</b></p></div>
+    <div class="bk"><button class="btn ai" type="button" id="bkJson">⬇︎ Exportar respaldo</button><button class="btn ghost" type="button" id="bkCsv">⬇︎ Exportar planilla (CSV)</button><button class="btn ghost" type="button" id="bkRest">⬆︎ Restaurar respaldo</button></div>
+    <input type="file" id="bkFile" accept=".json,application/json" hidden>
+    <p class="hint" id="bkMsg" aria-live="polite"></p>
     <h2>Versión</h2>
     <div class="prose"><p id="appVTxt"></p></div>
     <h2>Cuenta</h2>
@@ -319,7 +325,7 @@ body[data-v=itinerario] header{padding-bottom:14px}
 {
 const $=s=>document.querySelector(s);
 // VERSIÓN: subirla en cada arreglo (y la misma en CACHE de sw.js) para saber si el teléfono tiene la última.
-const APP_V=22,APP_FECHA='9 dic 2026';
+const APP_V=23,APP_FECHA='21 dic 2026';
 $('#appV').textContent='v'+APP_V;
 $('#appVTxt').textContent=`Versión ${APP_V} · ${APP_FECHA}. Si no coincide con la última que te avisé, cierra la app por completo y vuelve a abrirla.`;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -556,6 +562,54 @@ $('#fDel').addEventListener('click',async()=>{
 function toast(t,undo=true){if(!undo)undoData=null;$('#undo').hidden=!undo;$('#toastTxt').textContent=t;$('#toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>{$('#toast').classList.remove('on');undoData=null},undo?7000:2200)}
 $('#undo').onclick=async()=>{if(!undoData)return;const u=undoData;undoData=null;$('#toast').classList.remove('on');colFor(u.priv).doc(u.id).set(u.data).catch(fail)};
 function colFor(priv){return priv&&uid?db.collection('personal').doc(uid).collection('gastos'):db.collection('gastos')}
+// ---------- Respaldo: exportar y restaurar ----------
+const bkMsg=t=>{$('#bkMsg').textContent=t};
+const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`};
+const sinMeta=g=>{const o={...g};delete o._id;delete o._priv;return o};
+// En el iPhone abre "Compartir" (Guardar en Archivos, Drive, Mail…); en el computador descarga el archivo.
+function saveFile(name,text,type){
+  const blob=new Blob([text],{type});
+  try{const file=new File([blob],name,{type});if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(()=>{});return}}catch(e){}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+$('#bkJson').onclick=()=>{
+  const data={app:'RoMa Viajes',version:APP_V,exportado:new Date().toISOString(),yo:me,
+    config:{clpPorYen:rate,inicio:ini,fin:fin},
+    compartidos:shared.map(g=>({id:g._id,...sinMeta(g)})),personales:mine.map(g=>({id:g._id,...sinMeta(g)}))};
+  saveFile(`roma-respaldo-${me}-${stamp()}.json`,JSON.stringify(data,null,1),'application/json');
+  bkMsg(`Respaldo listo: ${data.compartidos.length} compartidos y ${data.personales.length} personales.`)};
+$('#bkCsv').onclick=()=>{
+  const c=v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const tipoTxt=g=>isRet(g)?'Retiro':g.tipo==='pago'?'Pago para saldar':isPago(g)?'Préstamo':'Gasto';
+  const paraTxt=g=>isRet(g)?'':isPago(g)?'A '+(P[g.reparto]||''):g._priv?'Personal':repTxt(g);
+  const rows=[['Fecha','Tipo','Descripción','Monto','Moneda','Yenes','Pesos aprox','Pagó','Para quién','Medio','Categoría','Ciudad','Visibilidad']];
+  for(const g of [...gastos].sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||'')||(a.creado||0)-(b.creado||0))){const y=Math.round(toJPY(g));
+    rows.push([g.fecha,tipoTxt(g),g.desc,g.monto,g.moneda,y,g.moneda==='CLP'?g.monto:Math.round(y*rate),P[g.pagador]||'',paraTxt(g),g.medio==='efectivo'?'Efectivo':isRet(g)?'':g.medio==='tarjeta'?(isPago(g)?'Transferencia':'Tarjeta'):'',isPago(g)||isRet(g)?'':(CAT[g.cat]||CAT.otros)[1],g.ciudad||'',g._priv?'Personal':'Compartido'])}
+  saveFile(`roma-gastos-${stamp()}.csv`,'\ufeff'+rows.map(r=>r.map(c).join(';')).join('\r\n'),'text/csv');
+  bkMsg(`Planilla lista: ${rows.length-1} movimientos (separados por punto y coma, se abre en Excel o Google Sheets).`)};
+$('#bkRest').onclick=()=>{if(!db||!uid){bkMsg('Primero inicia sesión.');return}$('#bkFile').value='';$('#bkFile').click()};
+$('#bkFile').addEventListener('change',async e=>{
+  const fl=e.target.files&&e.target.files[0];if(!fl)return;
+  let d;try{d=JSON.parse(await fl.text())}catch(_){bkMsg('Ese archivo no es un respaldo válido.');return}
+  if(!d||d.app!=='RoMa Viajes'||!Array.isArray(d.compartidos)){bkMsg('Ese archivo no es un respaldo de RoMa Viajes.');return}
+  const ok=g=>g&&typeof g.id==='string'&&g.id&&!g.id.includes('/')&&+g.monto>0&&/^\d{4}-\d\d-\d\d$/.test(g.fecha||'');
+  const mismos=(a,b)=>JSON.stringify(Object.keys(a).sort().map(k=>[k,a[k]]))===JSON.stringify(Object.keys(b).sort().map(k=>[k,b[k]]));
+  const plan=[];let nuevos=0,cambiados=0,iguales=0,malos=0;
+  const revisar=(lista,actual,priv)=>{const idx=new Map(actual.map(g=>[g._id,sinMeta(g)]));
+    for(const g of lista){if(!ok(g)){malos++;continue}const {id,...obj}=g;const cur=idx.get(id);
+      if(!cur){nuevos++;plan.push([priv,id,obj])}else if(!mismos(cur,obj)){cambiados++;plan.push([priv,id,obj])}else iguales++}};
+  revisar(d.compartidos,shared,false);
+  const propios=d.yo===me&&Array.isArray(d.personales);
+  if(propios)revisar(d.personales,mine,true);
+  const fecha=(d.exportado?new Date(d.exportado).toLocaleString('es-CL',{dateStyle:'medium',timeStyle:'short'}):'?').replace(/\.$/,'');
+  const pl=(n,a,b)=>`${n} ${n===1?a:b}`;
+  const nota=propios?'':(Array.isArray(d.personales)&&d.personales.length?`\n(Los ${d.personales.length} gastos personales son de ${P[d.yo]||'otra persona'} y no se tocan.)`:'');
+  if(!plan.length){bkMsg(`Nada que restaurar: los ${iguales} gastos del respaldo ya están iguales en la app.`);return}
+  if(!confirm(`Respaldo del ${fecha}.\n\nSe agregarán ${pl(nuevos,'gasto','gastos')} y se repondrán ${pl(cambiados,'que cambió','que cambiaron')}. ${pl(iguales,'ya está igual','ya están iguales')}.${malos?`\n${malos} filas inválidas se omiten.`:''}${nota}\n\nNo se borra nada. ¿Restaurar?`))return;
+  bkMsg('Restaurando…');
+  try{for(let i=0;i<plan.length;i+=400){const b=db.batch();for(const [priv,id,obj] of plan.slice(i,i+400))b.set(colFor(priv).doc(id),obj);await b.commit()}
+    bkMsg(`Listo: ${pl(nuevos,'agregado','agregados')} y ${pl(cambiados,'repuesto','repuestos')}.`);toast('Respaldo restaurado ✓',false)}
+  catch(err){bkMsg('No se pudo restaurar ('+(err&&err.message||err)+'). Revisa la conexión y vuelve a intentar.')}});
+
 
 let cMedio='tarjeta';const paintC=()=>$('#cMedio').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===cMedio));
 $('#cMedio').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){cMedio=b.dataset.m;paintC()}});
