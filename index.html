@@ -325,7 +325,7 @@ body[data-v=itinerario] header{padding-bottom:14px}
 {
 const $=s=>document.querySelector(s);
 // VERSIÓN: subirla en cada arreglo (y la misma en CACHE de sw.js) para saber si el teléfono tiene la última.
-const APP_V=23,APP_FECHA='21 dic 2026';
+const APP_V=24,APP_FECHA='24 dic 2026';
 $('#appV').textContent='v'+APP_V;
 $('#appVTxt').textContent=`Versión ${APP_V} · ${APP_FECHA}. Si no coincide con la última que te avisé, cierra la app por completo y vuelve a abrirla.`;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -566,10 +566,11 @@ function colFor(priv){return priv&&uid?db.collection('personal').doc(uid).collec
 const bkMsg=t=>{$('#bkMsg').textContent=t};
 const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`};
 const sinMeta=g=>{const o={...g};delete o._id;delete o._priv;return o};
-// En el iPhone abre "Compartir" (Guardar en Archivos, Drive, Mail…); en el computador descarga el archivo.
+// En el celular abre "Compartir" (Guardar en Archivos, Drive, Mail…); en el computador descarga el archivo directo.
+const esMovil=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 function saveFile(name,text,type){
   const blob=new Blob([text],{type});
-  try{const file=new File([blob],name,{type});if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(()=>{});return}}catch(e){}
+  try{const file=new File([blob],name,{type});if(esMovil&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(()=>{});return}}catch(e){}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
 $('#bkJson').onclick=()=>{
   const data={app:'RoMa Viajes',version:APP_V,exportado:new Date().toISOString(),yo:me,
